@@ -1,0 +1,19 @@
+Model? Is a python class which represent a table of the data which will stored In DB.
+Types -
+===Standard - Stores data Permanently supports orm features (CRUD models.Model)
+===Transient - No permanent Storage , Used to create Wizards(an inter-active dialog boxes) , data will be available when wizard is ready (models.Transient)
+===Abstract - Acts a blue prints , designed to inherit fields and methods from other modules (models.AbstractModel)
+
+Menu ? is a navigation element that organizes and groups the actions, pages, or data views available to users in the application
+Types -
+===Main Menu -Top level Menu, Displays Primary Modules (CRM, Inventory, Sales etc)
+===Sub Menu -Secondary menu, Displays Tabs of a main menu, (in Sales , we have tabs Like Orders To invoice , products , reporting etc )
+===Action Menu - Menu When A sub menu is clicked (in sales main menu we have Sub Menu Like Orders when user click on the Orders Action menu are visible)
+
+Action ? are predefined operations , that tells us what will happen when a user interacts with UI Elements (Button , Tab , Wizard ,etc)
+Types -
+=== Window Actions (ir.actions.act_window) , Used to Open a View (Form View , Kanban view etc)
+=== Server Actions (ir.actions.server) Used for calling methods,
+=== Report Actions (ir.actions.report) Used to generate reports (csv , pdf , etc)
+=== URL Actions (ir.actions.act_url) Used to Redirect to a external URL
+=== Client Action(ir.actions.client) Used to Manage JS in Client UI

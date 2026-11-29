@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <menuitem
+        id="menu_college_erp_root"
+        name="College ERP"
+        sequence="10"/>
+    <menuitem
+        id="menu_college_erp_student"
+        name="Student"
+        parent="menu_college_erp_root"
+        sequence="10"/>
+
+    <menuitem
+        id="menu_college_erp_student_student"
+        name="Student"
+        parent="menu_college_erp_student"
+        sequence="10"/>
+
+     <menuitem
+        id="menu_college_erp_student_admission"
+        name="Admission"
+        parent="menu_college_erp_student"
+        sequence="10"/>
+    
+
+</odoo>
+
