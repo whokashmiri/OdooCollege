@@ -14,7 +14,10 @@
     'license': 'LGPL-3',
     'sequence': 1,
     'depends': ['base'],
-    'data': ["views/college_erp_menus.xml"],
+    'data': [
+            "views/college_student.xml",
+            "views/college_erp_menus.xml",
+            ],
     'installable': True,
     'application': True,
     'auto_install': False,

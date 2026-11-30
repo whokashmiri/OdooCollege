@@ -13,12 +13,14 @@
 
     <menuitem
         id="menu_college_erp_student_student"
+        action= "action_college_erp"
         name="Student"
-        parent="menu_college_erp_student"
+        parent="account.res_partner_action_customer"
         sequence="10"/>
 
      <menuitem
         id="menu_college_erp_student_admission"
+        action= "action_college_erp"
         name="Admission"
         parent="menu_college_erp_student"
         sequence="10"/>

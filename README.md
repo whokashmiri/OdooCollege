@@ -17,3 +17,7 @@ Types -
 === Report Actions (ir.actions.report) Used to generate reports (csv , pdf , etc)
 === URL Actions (ir.actions.act_url) Used to Redirect to a external URL
 === Client Action(ir.actions.client) Used to Manage JS in Client UI
+===Scheduled Action(ir.cron) Used To automate task without human intervention
+(Actions linked to sub menus not main menus)
+
+Security File (xml , csv) ? defines Access Control Rules and record Rules for Different User groups
