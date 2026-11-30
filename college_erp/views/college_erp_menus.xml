@@ -3,6 +3,7 @@
 
     <menuitem
         id="menu_college_erp_root"
+        web_icon="college_erp/static/description/icon.png"
         name="College ERP"
         sequence="10"/>
     <menuitem
@@ -15,7 +16,7 @@
         id="menu_college_erp_student_student"
         action= "action_college_erp"
         name="Student"
-        parent="account.res_partner_action_customer"
+        parent="menu_college_erp_student"
         sequence="10"/>
 
      <menuitem

@@ -21,3 +21,6 @@ Types -
 (Actions linked to sub menus not main menus)
 
 Security File (xml , csv) ? defines Access Control Rules and record Rules for Different User groups
+Types of Files -
+===Access Control List (ACL) files(ir.model.access.csv) Defines CRUD (USED BASED)
+=== Record Rule Files (security.xml) Defines Domain based Restrictions (RECORD BASED)
