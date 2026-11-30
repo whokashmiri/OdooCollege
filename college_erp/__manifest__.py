@@ -16,8 +16,8 @@
     'depends': ['base'],
     'data': [
         "security/ir.model.access.csv",
-        "views/college_student.xml",
-        "views/college_erp_menus.xml",
+        "views/college_student_views.xml",
+        "views/college_erp_menus_views.xml",
         ],
     'installable': True,
     'application': True,

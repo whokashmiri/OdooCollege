@@ -24,3 +24,15 @@ Security File (xml , csv) ? defines Access Control Rules and record Rules for Di
 Types of Files -
 ===Access Control List (ACL) files(ir.model.access.csv) Defines CRUD (USED BASED)
 === Record Rule Files (security.xml) Defines Domain based Restrictions (RECORD BASED)
+
+Fields - are used to store data on the model
+Types -
+===Simple fields - Used to store simple fields (text num date bool etc)
+===Relational fields - define the relationships between different models or objects within Odoo.(Many2one, One2many, and Many2many)
+===Functional Types - dynamic fields that are not stored in the database. Instead, they are computed in real-time
+
+- Props of a field
+  invisible - used to hide a element
+  label - name of field
+  help - give us tool tip
+  readonly , required , placeholder etc
