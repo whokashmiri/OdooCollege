@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Security Category -->
+    <record id="module_category_college_erp" model="ir.module.category">
+        <field name="name">College ERP</field>
+        <field name="description">Category for College ERP</field>
+    </record>
+
+    <!-- Teacher Group -->
+    <record id="group_college_erp_teacher" model="res.groups">
+        <field name="name">Teacher</field>
+       
+    </record>
+
+</odoo>

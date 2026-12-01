@@ -15,6 +15,7 @@
     'sequence': 1,
     'depends': ['base'],
     'data': [
+        "security/college.erp.security.xml",
         "security/ir.model.access.csv",
         "views/college_student_views.xml",
         "views/college_erp_menus_views.xml",

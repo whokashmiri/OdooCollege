@@ -40,3 +40,10 @@ Types -
   Image field and Binary field ?
   ===Image field (image_1920, image_512, image_1024,image_128) - is designed to store and display images(image_1920 = fields.image(string = "image")) (png)
   === Binary field - used to store binary data (layout_background_image = fields.Binary("image")) (size of image , doc etc)
+
+
+Form Attributes ? They control the behavior of a form
+===Create (1,0) Based of the value New button will visible or hidden
+===Edit (1,0) Based of the value user can edit the record
+===Delete (1,0) Based of the value user can Delete (delete Record)
+===Group - used for showing and hiding parts of a form
