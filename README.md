@@ -36,3 +36,7 @@ Types -
   label - name of field
   help - give us tool tip
   readonly , required , placeholder etc
+
+  Image field and Binary field ?
+  ===Image field (image_1920, image_512, image_1024,image_128) - is designed to store and display images(image_1920 = fields.image(string = "image")) (png)
+  === Binary field - used to store binary data (layout_background_image = fields.Binary("image")) (size of image , doc etc)

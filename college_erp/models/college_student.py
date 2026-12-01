@@ -71,3 +71,7 @@ class CollegeStudent(models.Model):
         default =  True
 
     )
+
+    image_1920 = fields.Image(
+        string = 'Student image'
+    )
