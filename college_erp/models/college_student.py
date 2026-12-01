@@ -64,3 +64,10 @@ class CollegeStudent(models.Model):
 
     email = fields.Char(string='Email')
     phone = fields.Char(string='Phone')
+
+
+    same_as_communication =  fields.Boolean(
+        string = 'String As Communication',
+        default =  True
+
+    )
