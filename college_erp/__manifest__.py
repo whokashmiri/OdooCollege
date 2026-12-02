@@ -12,7 +12,7 @@
     'maintainer': 'Aaqib Mir',
     'website': 'https://configllc.com',
     'license': 'LGPL-3',
-    'sequence': 1,
+    'sequence': 0,
     'depends': ['base'],
     'data': [
         "security/college.erp.security.xml",

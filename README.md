@@ -22,8 +22,8 @@ Types -
 
 Security File (xml , csv) ? defines Access Control Rules and record Rules for Different User groups
 Types of Files -
-===Access Control List (ACL) files(ir.model.access.csv) Defines CRUD (USED BASED)
-=== Record Rule Files (security.xml) Defines Domain based Restrictions (RECORD BASED)
+===Access Control List (ACL) files(ir.model.access.csv) Defines CRUD (USED BASED - Controlling model-level operations)
+=== Record Rule Files (security.xml) Defines Domain based Restrictions (RECORD BASED - Controlling access to individual records)
 
 Fields - are used to store data on the model
 Types -
@@ -41,9 +41,22 @@ Types -
   ===Image field (image_1920, image_512, image_1024,image_128) - is designed to store and display images(image_1920 = fields.image(string = "image")) (png)
   === Binary field - used to store binary data (layout_background_image = fields.Binary("image")) (size of image , doc etc)
 
-
 Form Attributes ? They control the behavior of a form
 ===Create (1,0) Based of the value New button will visible or hidden
 ===Edit (1,0) Based of the value user can edit the record
 ===Delete (1,0) Based of the value user can Delete (delete Record)
 ===Group - used for showing and hiding parts of a form
+
+**init**.py in root?
+import python package belonging the module
+
+XML not listed in data?
+Installation or upgrade fails
+
+"ir.module.module" ?
+Access Odoo's native model responsible for managing addon information
+
+\_inherit - Extending existing Odoo models using (\_inherit)
+res.groups - Creating application security roles
+
+Older Odoo versions commonly used category_id directly on res.groups. Odoo 19 introduces the res.groups.privilege model and connects security groups through privilege_id
