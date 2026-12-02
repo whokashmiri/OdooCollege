@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_company_admin_owner,company.admin.owner,model_project_workspace_company_admin,group_collaboration_platform_owner,1,1,1,0
+access_company_admin_user,company.admin.user,model_project_workspace_company_admin,group_collaboration_company_admin,1,0,0,0
+
+
+

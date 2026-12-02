@@ -1,7 +1,7 @@
 
 {
     "name": "Project Collaboration",
-    "version": "19.0.1.1.1",
+    "version": "19.0.1.2.0",
     "summary": "Secure multi-company project management and collaboration",
     "description": """
         Project Collaboration
@@ -15,10 +15,14 @@
     "sequence": 1,
     "depends": [
         "base",
+        "web",
     ],
     "data": [
         "security/project_security.xml",
+        "security/ir.model.access.csv",
+        "security/project_record_rules.xml",
         "views/company_views.xml",
+        "views/company_admin_views.xml",
     ],
     "installable": True,
     "application": True,

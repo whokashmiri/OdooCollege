@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- List View -->
+    <record id="view_company_admin_list"
+            model="ir.ui.view">
+
+        <field name="name">project.workspace.company.admin.list</field>
+
+        <field name="model">project.workspace.company.admin</field>
+
+        <field name="arch" type="xml">
+            <list string="Company Administrators"
+                  delete="false"
+                  duplicate="false">
+
+                <field name="company_id"/>
+                <field name="user_id"/>
+                <field name="active"/>
+                <field name="assigned_by_id"/>
+                <field name="assigned_at"/>
+
+            </list>
+        </field>
+
+    </record>
+
+
+    <!-- Form View -->
+    <record id="view_company_admin_form"
+            model="ir.ui.view">
+
+        <field name="name">project.workspace.company.admin.form</field>
+
+        <field name="model">project.workspace.company.admin</field>
+
+        <field name="arch" type="xml">
+
+            <form string="Company Administrator"
+                  delete="false"
+                  duplicate="false">
+
+                <sheet>
+
+                    <widget name="web_ribbon"
+                            title="Archived"
+                            bg_color="text-bg-danger"
+                            invisible="active"/>
+
+                    <group string="Administrator Assignment">
+
+                        <field name="company_id"
+                               readonly="id"
+                               options="{'no_create': True, 'no_open': True}"/>
+
+                        <field name="user_id"
+                               readonly="id"
+                               domain="[('company_ids', 'in', [company_id]), ('active', '=', True)]"
+                               options="{'no_create': True, 'no_open': True}"/>
+
+                        <field name="active"/>
+
+                    </group>
+
+                    <group string="Assignment History">
+
+                        <field name="assigned_by_id"
+                               readonly="True"
+                               options="{'no_open': True}"/>
+
+                        <field name="assigned_at"
+                               readonly="True"/>
+
+                    </group>
+
+                </sheet>
+
+            </form>
+
+        </field>
+
+    </record>
+
+
+    <!-- Search View -->
+    <record id="view_company_admin_search"
+            model="ir.ui.view">
+
+        <field name="name">project.workspace.company.admin.search</field>
+
+        <field name="model">project.workspace.company.admin</field>
+
+        <field name="arch" type="xml">
+
+            <search string="Company Administrators">
+
+                <field name="company_id"/>
+                <field name="user_id"/>
+
+                <filter name="active_assignments"
+                        string="Active"
+                        domain="[('active', '=', True)]"/>
+
+                <filter name="archived_assignments"
+                        string="Archived"
+                        domain="[('active', '=', False)]"/>
+
+                <group>
+                    <filter name="group_by_company"
+                            string="Company"
+                            context="{'group_by': 'company_id'}"/>
+                </group>
+
+            </search>
+
+        </field>
+
+    </record>
+
+
+    <!-- Window Action -->
+    <record id="action_company_administrators"
+            model="ir.actions.act_window">
+
+        <field name="name">Company Administrators</field>
+
+        <field name="res_model">project.workspace.company.admin</field>
+
+        <field name="view_mode">list,form</field>
+
+        <field name="search_view_id"
+               ref="view_company_admin_search"/>
+
+        <field name="context">
+            {'search_default_active_assignments': 1}
+        </field>
+
+    </record>
+
+
+    <!-- Root Application Menu -->
+    <menuitem id="menu_project_collaboration_root"
+              name="Project Collaboration"
+              sequence="10"
+              groups="group_collaboration_platform_owner,group_collaboration_company_admin"/>
+
+
+    <!-- Administration Menu -->
+    <menuitem id="menu_collaboration_administration"
+              name="Administration"
+              parent="menu_project_collaboration_root"
+              sequence="10"
+              groups="group_collaboration_platform_owner,group_collaboration_company_admin"/>
+
+
+    <!-- Administrator Assignments Menu -->
+    <menuitem id="menu_company_administrators"
+              name="Company Administrators"
+              parent="menu_collaboration_administration"
+              action="action_company_administrators"
+              sequence="10"
+              groups="group_collaboration_platform_owner,group_collaboration_company_admin"/>
+
+</odoo>

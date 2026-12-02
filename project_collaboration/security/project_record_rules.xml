@@ -1,0 +1,37 @@
+﻿
+<odoo>
+
+    <record id="rule_company_admin_access_boundary"
+            model="ir.rule">
+
+        <field name="name">
+            Company Administrator Assignment Access Boundary
+        </field>
+
+        <field name="model_id"
+               ref="model_project_workspace_company_admin"/>
+
+        <field name="domain_force">(
+            []
+            if user.has_group(
+                'project_collaboration.group_collaboration_platform_owner'
+            )
+            else [
+                ('user_id', '=', user.id),
+                ('company_id', 'in', company_ids),
+                ('active', '=', True)
+            ]
+            if user.has_group(
+                'project_collaboration.group_collaboration_company_admin'
+            )
+            else [('id', '=', False)]
+        )</field>
+
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+
+    </record>
+
+</odoo>

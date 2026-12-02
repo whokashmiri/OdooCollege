@@ -83,3 +83,30 @@ implied_ids
 A Many2many field that stores the groups directly inherited by a group.
 all_implied_ids
 A computed field that contains all inherited groups recursively.
+
+inherit_id in views ?
+<field name="inherit_id" ref="base.view_company_form"/>
+base.view_company_form is the parent view.
+Your custom view extends that existing company form.
+You can add, modify, or remove parts of the parent view using XPath.
+Instead of creating an entirely new company form, you extend Odoo's existing form and add your own fields or pages.
+Remember:
+
+- inherit_id = Which view should I extend?
+- xpath = Where and how should I modify that view?
+
+(\_) Makes messages available for translation
+We use \_() around user-facing error messages so the application can support translations, including Arabic, later.
+
+Attribute Explanation
+\_name = Registers a new ORM model
+\_description=Defines its human-readable description
+\_rec_name =Uses the administrator's user record for display
+\_order Orders= results by company ID and then user ID
+\_check_company_auto =Enables automatic company consistency checking
+
+Why check_company=True?
+Odoo's company consistency check has special handling for relationships to res.users: it checks the linked user's allowed companies rather than requiring that their default company match the business record's company.
+
+ir.rule is Odoo's native model for record-level security rules.
+Unlike an ACL, it contains a domain that identifies the records a user may access.

@@ -26,6 +26,16 @@ class ResCompany(models.Model):
         ),
     )
 
+    workspace_admin_ids = fields.One2many(
+        comodel_name="project.workspace.company.admin",
+        inverse_name="company_id",
+        string="Collaboration Administrators",
+        groups="base.group_system,"
+               "project_collaboration."
+               "group_collaboration_platform_owner",
+        copy=False,
+    )
+
     _check_workspace_max_task_depth = models.Constraint(
         "CHECK(workspace_max_task_depth >= 1)",
         "Maximum task depth must be at least 1.",
