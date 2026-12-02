@@ -1,9 +1,8 @@
 
 {
     "name": "Project Collaboration",
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.1.1",
     "summary": "Secure multi-company project management and collaboration",
-    "author":"Aaqib Mir",
     "description": """
         Project Collaboration
         =====================
@@ -18,7 +17,8 @@
         "base",
     ],
     "data": [
-         "security/project_security.xml",
+        "security/project_security.xml",
+        "views/company_views.xml",
     ],
     "installable": True,
     "application": True,
