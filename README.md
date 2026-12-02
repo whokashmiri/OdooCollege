@@ -60,3 +60,26 @@ Access Odoo's native model responsible for managing addon information
 res.groups - Creating application security roles
 
 Older Odoo versions commonly used category_id directly on res.groups. Odoo 19 introduces the res.groups.privilege model and connects security groups through privilege_id
+
+ref resolves an external identifier to its corresponding database record
+
+What is Command.link()?
+<field name="implied_ids"eval="[Command.link(ref('group_collaboration_user'))]"/>
+This adds an existing record to a relational field.
+In this example, we are linking the Collaboration User group to another group's implied groups.
+The eval attribute tells Odoo to evaluate the supplied expression during XML loading.
+
+Common Odoo relational commands ?
+Command Purpose -
+Command.create(values) Create and link a new record
+Command.update(id, values) Update a related record
+Command.link(id) Link an existing record
+Command.unlink(id) Remove a relationship
+Command.clear() Remove all relationships
+Command.set(ids) Replace the current relationships
+Command.delete(id) Delete the related record
+
+implied_ids
+A Many2many field that stores the groups directly inherited by a group.
+all_implied_ids
+A computed field that contains all inherited groups recursively.

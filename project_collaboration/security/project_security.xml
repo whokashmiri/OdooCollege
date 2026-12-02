@@ -1,0 +1,158 @@
+
+<odoo>
+
+    <!-- Application Category -->
+    <record id="module_category_project_collaboration"
+            model="ir.module.category">
+        <field name="name">Project Collaboration</field>
+        <field name="description">
+            Project management and collaboration permissions
+        </field>
+        <field name="sequence">20</field>
+    </record>
+
+
+    <!-- ======================================= -->
+    <!-- Application Privileges                  -->
+    <!-- ======================================= -->
+
+    <record id="privilege_collaboration_administration"
+            model="res.groups.privilege">
+        <field name="name">Administration</field>
+        <field name="category_id"
+               ref="module_category_project_collaboration"/>
+        <field name="sequence">10</field>
+    </record>
+
+    <record id="privilege_collaboration_participation"
+            model="res.groups.privilege">
+        <field name="name">Project Participation</field>
+        <field name="category_id"
+               ref="module_category_project_collaboration"/>
+        <field name="sequence">20</field>
+    </record>
+
+    <record id="privilege_collaboration_client"
+            model="res.groups.privilege">
+        <field name="name">Client Access</field>
+        <field name="category_id"
+               ref="module_category_project_collaboration"/>
+        <field name="sequence">30</field>
+    </record>
+
+
+    <!-- ======================================= -->
+    <!-- Base Collaboration User                 -->
+    <!-- ======================================= -->
+
+    <record id="group_collaboration_user"
+            model="res.groups">
+        <field name="name">Collaboration User</field>
+        <field name="privilege_id"
+               ref="privilege_collaboration_participation"/>
+        <field name="sequence">10</field>
+        <field name="implied_ids"
+               eval="[Command.link(ref('base.group_user'))]"/>
+        <field name="comment">
+            Basic internal application eligibility.
+            Does not grant access to any project.
+        </field>
+    </record>
+
+
+    <!-- ======================================= -->
+    <!-- Project Member                          -->
+    <!-- ======================================= -->
+
+    <record id="group_collaboration_project_member"
+            model="res.groups">
+        <field name="name">Project Member</field>
+        <field name="privilege_id"
+               ref="privilege_collaboration_participation"/>
+        <field name="sequence">20</field>
+        <field name="implied_ids"
+               eval="[Command.link(ref('group_collaboration_user'))]"/>
+        <field name="comment">
+            Eligible to participate in assigned projects.
+            Active project membership is required.
+        </field>
+    </record>
+
+
+    <!-- ======================================= -->
+    <!-- Project Manager                         -->
+    <!-- ======================================= -->
+
+    <record id="group_collaboration_project_manager"
+            model="res.groups">
+        <field name="name">Project Manager</field>
+        <field name="privilege_id"
+               ref="privilege_collaboration_participation"/>
+        <field name="sequence">30</field>
+        <field name="implied_ids"
+               eval="[Command.link(ref('group_collaboration_project_member'))]"/>
+        <field name="comment">
+            Eligible to manage projects.
+            Management authority requires an active
+            manager-level project membership.
+        </field>
+    </record>
+
+
+    <!-- ======================================= -->
+    <!-- Company Administrator                   -->
+    <!-- ======================================= -->
+
+    <record id="group_collaboration_company_admin"
+            model="res.groups">
+        <field name="name">Company Administrator</field>
+        <field name="privilege_id"
+               ref="privilege_collaboration_administration"/>
+        <field name="sequence">10</field>
+        <field name="implied_ids"
+               eval="[Command.link(ref('group_collaboration_user'))]"/>
+        <field name="comment">
+            Eligible to administer explicitly assigned companies.
+            Does not grant automatic access to project contents.
+        </field>
+    </record>
+
+
+    <!-- ======================================= -->
+    <!-- Platform Owner                          -->
+    <!-- ======================================= -->
+
+    <record id="group_collaboration_platform_owner"
+            model="res.groups">
+        <field name="name">Platform Owner</field>
+        <field name="privilege_id"
+               ref="privilege_collaboration_administration"/>
+        <field name="sequence">20</field>
+        <field name="implied_ids"
+               eval="[Command.link(ref('group_collaboration_user'))]"/>
+        <field name="comment">
+            Global application administration authority.
+            Does not grant native Odoo technical administrator rights.
+        </field>
+    </record>
+
+
+    <!-- ======================================= -->
+    <!-- Read-only Client                        -->
+    <!-- ======================================= -->
+
+    <record id="group_collaboration_client"
+            model="res.groups">
+        <field name="name">Read-only Client</field>
+        <field name="privilege_id"
+               ref="privilege_collaboration_client"/>
+        <field name="sequence">10</field>
+        <field name="implied_ids"
+               eval="[Command.link(ref('base.group_user'))]"/>
+        <field name="comment">
+            Restricted access to explicitly published information
+            in assigned projects.
+        </field>
+    </record>
+
+</odoo>
