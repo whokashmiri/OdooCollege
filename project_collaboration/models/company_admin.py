@@ -56,7 +56,7 @@ class ProjectWorkspaceCompanyAdmin(models.Model):
 
     def _check_owner_authority(self):
         if not self.env.user.has_group(
-            "project_collaboration,"
+            "project_collaboration."
             "group_collaboration_platform_owner"
         ):
             raise AccessError(
@@ -70,7 +70,7 @@ class ProjectWorkspaceCompanyAdmin(models.Model):
             if not assignment.active:
                 continue
 
-            user = assignment.user_id_sudo()
+            user = assignment.user_id.sudo()
 
             if not user.active:
                 raise ValidationError(

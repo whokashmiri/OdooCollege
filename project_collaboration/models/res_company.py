@@ -1,6 +1,6 @@
 
-from odoo import fields, models
-from odoo.exceptions import AccessError , ValidationError
+from odoo import _, fields, models
+from odoo.exceptions import AccessError, ValidationError
 
 
 class ResCompany(models.Model):
@@ -42,45 +42,59 @@ class ResCompany(models.Model):
         "Maximum task depth must be at least 1.",
     )
 
-    def _check_collaboration_admin(self, companies):
+    def _check_collaboration_admin(self):
         self.ensure_one()
 
         user = self.env.user
 
+        # Check account status
         if not user.active:
             raise AccessError(
                 _("Your user account is inactive.")
             )
 
+        # Platform Owner global authority
         if user.has_group(
             "project_collaboration."
             "group_collaboration_platform_owner"
         ):
             if not self.sudo().exists():
                 raise AccessError(
-                    _("The requested company is unavailable")
+                    _("The requested company is unavailable.")
                 )
+
             return True
 
+        # Check application role
         if not user.has_group(
             "project_collaboration."
             "group_collaboration_company_admin"
         ):
             raise AccessError(
-                _("You do not have company"
-                  "administration authority")
+                _("You do not have company "
+                  "administration authority.")
             )
-        if self.id not in user.company_ids.id:
+
+        # Check user's allowed companies
+        if self.id not in user.company_ids.ids:
             raise AccessError(
-                _("Select the company before"
-                  "performing this operation")
+                _("You do not belong to this company.")
             )
+
+        # Check currently enabled companies
+        if self.id not in self.env.companies.ids:
+            raise AccessError(
+                _("Select the company before "
+                  "performing this operation.")
+            )
+
+        # Check active administrator assignment
         assignment = self.env[
             "project.workspace.company.admin"
         ].sudo().search([
             ("company_id", "=", self.id),
-            ("user_id", "=" , user.id),
-            ("active", "=", True)
+            ("user_id", "=", user.id),
+            ("active", "=", True),
         ], limit=1)
 
         if not assignment:
@@ -88,8 +102,8 @@ class ResCompany(models.Model):
                 _("You do not have an active administrator "
                   "assignment for this company.")
             )
-        return True
 
+        return True
 
     def _get_collaboration_settings(self):
         self.ensure_one()
@@ -106,24 +120,27 @@ class ResCompany(models.Model):
         }
 
     def _update_collaboration_settings(
-            self , enabled , max_depth,
+        self,
+        enabled,
+        max_depth,
     ):
         self.ensure_one()
         self._check_collaboration_admin()
 
         if type(enabled) is not bool:
             raise ValidationError(
-                _("Collaboration status must be a boolean")
+                _("Collaboration status must be a boolean.")
             )
+
         if type(max_depth) is not int or max_depth < 1:
             raise ValidationError(
-                _("Maximum task depth must be"
+                _("Maximum task depth must be "
                   "a whole number of at least 1.")
             )
 
         values = {
             "collaboration_enabled": enabled,
-            "workspace_max_task_depth":max_depth,
+            "workspace_max_task_depth": max_depth,
         }
 
         return self.sudo().write(values)
