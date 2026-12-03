@@ -112,3 +112,5 @@ ir.rule is Odoo's native model for record-level security rules.
 Unlike an ACL, it contains a domain that identifies the records a user may access.
 
 ensure_one() is an Odoo method that ensures your method is working with exactly one record, not zero or multiple records.
+
+@api.onchange decorator allows Odoo to execute a method when a field changes in the form interface.
