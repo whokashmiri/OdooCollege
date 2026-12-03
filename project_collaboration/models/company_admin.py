@@ -55,7 +55,7 @@ class ProjectWorkspaceCompanyAdmin(models.Model):
 
 
     def _check_owner_authority(self):
-        if not self.env.yser.has_group(
+        if not self.env.user.has_group(
             "project_collaboration,"
             "group_collaboration_platform_owner"
         ):
