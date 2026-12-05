@@ -8,8 +8,7 @@
 
         <field name="model">res.company</field>
 
-        <field name="inherit_id"
-               ref="base.view_company_form"/>
+        <field name="inherit_id" ref="base.view_company_form"/>
 
         <field name="arch" type="xml">
 
@@ -17,15 +16,50 @@
 
                 <page name="project_collaboration"
                       string="Project Collaboration"
-                      groups="base.group_system">
+                      groups="base.group_system,project_collaboration.group_collaboration_platform_owner">
 
-                    <group string="Collaboration Settings">
+                    <group string="Collaboration Settings" groups="base.group_system">
 
                         <field name="collaboration_enabled"/>
 
-                        <field name="workspace_max_task_depth"
-                               invisible="not collaboration_enabled"/>
+                        <field name="workspace_max_task_depth" invisible="not collaboration_enabled"/>
 
+                    </group>
+
+                    <group name="Collaboration Administrators" 
+                        groups="project_collaboration.group_collaboration_platform_owner">
+                    <field name="workspace_admin_ids"
+                    readonly="True"
+                    context="{'active_test':False}"
+                    nolabel="1"
+                    colspan="2">
+                    <list create="false"
+                        edit="false"
+                        delete="false">
+
+                        <field name="user_id"/>
+                        <field name="assignment_status" 
+                            widget="badge"
+                            decoration-success="active"
+                            decoration-danger="not active"/>
+                        <field name="active" column_invisible="True"/>
+                        <field name="assigned_by_id"/>
+                        <field name="assigned_at"/>
+
+                    </list>
+
+                        
+                    
+                    </field>
+
+                 
+                        <button name="action_view_collaboration_administrators"
+                        type="object"
+                        string="Manage Administrators"
+                        class="btn-secondary" invisible="not id">
+                       />
+                    
+                        
                     </group>
 
                 </page>

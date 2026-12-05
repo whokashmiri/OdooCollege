@@ -9,14 +9,21 @@
 
         <field name="model">project.workspace.company.admin</field>
 
+
+
         <field name="arch" type="xml">
             <list string="Company Administrators"
                   delete="false"
-                  duplicate="false">
+                  duplicate="false"
+                  decoration-muted="not-active">
 
                 <field name="company_id"/>
                 <field name="user_id"/>
-                <field name="active"/>
+                <field name="assignment_status"
+                widget="badge"
+                decoration-success="active"
+                decoration-danger="not active"/>
+                <field name="active" column_invisible="True"/>
                 <field name="assigned_by_id"/>
                 <field name="assigned_at"/>
 
@@ -60,6 +67,11 @@
 
                         <field name="active"/>
 
+                        <field name="assignment_status"
+                        widget="badge"
+                        decoration-success="active"
+                        decoration-danger="not active"/>
+
                     </group>
 
                     <group string="Assignment History">
@@ -72,6 +84,12 @@
                                readonly="True"/>
 
                     </group>
+
+                    <div  class="alert" "alert-info" role="alert">
+                    Company administrator assignments do not
+                    automatically grand access to the projects
+                   
+                    </div>
 
                 </sheet>
 
@@ -104,11 +122,15 @@
                 <filter name="archived_assignments"
                         string="Archived"
                         domain="[('active', '=', False)]"/>
+                <separator/>
 
                 <group>
                     <filter name="group_by_company"
                             string="Company"
                             context="{'group_by': 'company_id'}"/>
+                    <field name="group_by_user"
+                            string="Administrator"
+                            context="{'group_by':'user_id'}"/>
                 </group>
 
             </search>
@@ -132,7 +154,7 @@
                ref="view_company_admin_search"/>
 
         <field name="context">
-            {'search_default_active_assignments': 1}
+            {'active_test': False, 'search_default_active_assignments': 1}
         </field>
 
     </record>

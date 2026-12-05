@@ -30,7 +30,14 @@ class ProjectWorkspaceCompanyAdmin(models.Model):
         default = True,
     )
 
-    
+    assignment_status = fields.Selection(
+        selection=[
+            ("active", "Active"),
+            ("archived","Archived"),
+        ],
+        string="Status",
+        compute= "_compute_assignment_status"
+    )
 
     assigned_by_id = fields.Many2one(
         comodel_name="res.users",
@@ -107,6 +114,16 @@ class ProjectWorkspaceCompanyAdmin(models.Model):
 
         return super().create(prepared_values)
 
+
+    @api.depends("active")
+    def _compute_assignment_status(self):
+        for assignment in self:
+            assignment.assignment_status = (
+                "active"
+                if assignment.active
+                else "archived"
+
+            )
 
     def write(self, vals):
         self._check_owner_authority()
