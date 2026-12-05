@@ -43,11 +43,12 @@ class ResCompany(models.Model):
     )
 
     @api.model
-    def _class_configurable_companies(self):
+    def _get_configurable_companies(self):
         user = self.env.user
 
         if not user.active:
             return self.browse([])
+
         if user.has_group(
             "project_collaboration."
             "group_collaboration_platform_owner"
@@ -56,7 +57,7 @@ class ResCompany(models.Model):
 
         if not user.has_group(
             "project_collaboration."
-            "group_collaboration_platform_owner"
+            "group_collaboration_company_admin"
         ):
             return self.browse([])
 
@@ -65,31 +66,32 @@ class ResCompany(models.Model):
             & set(self.env.companies.ids)
         )
 
-        assignment = self.env[
+        assignments = self.env[
             "project.workspace.company.admin"
         ].sudo().search([
-            ("user_id","=", user.id),
-            ("company_id" , "in" , eligible_company_ids),
-            ("active","=", True),
+            ("user_id", "=", user.id),
+            ("company_id", "in", eligible_company_ids),
+            ("active", "=", True),
         ])
 
         return self.search([
-            ("id", "in", assignment.mapped("company_ids").ids,),
+            (
+                "id",
+                "in",
+                assignments.mapped("company_id").ids,
+            ),
         ], order="name, id")
-
 
     def _check_collaboration_admin(self):
         self.ensure_one()
 
         user = self.env.user
 
-        # Check account status
         if not user.active:
             raise AccessError(
                 _("Your user account is inactive.")
             )
 
-        # Platform Owner global authority
         if user.has_group(
             "project_collaboration."
             "group_collaboration_platform_owner"
@@ -101,7 +103,6 @@ class ResCompany(models.Model):
 
             return True
 
-        # Check application role
         if not user.has_group(
             "project_collaboration."
             "group_collaboration_company_admin"
@@ -111,20 +112,17 @@ class ResCompany(models.Model):
                   "administration authority.")
             )
 
-        # Check user's allowed companies
         if self.id not in user.company_ids.ids:
             raise AccessError(
                 _("You do not belong to this company.")
             )
 
-        # Check currently enabled companies
         if self.id not in self.env.companies.ids:
             raise AccessError(
                 _("Select the company before "
                   "performing this operation.")
             )
 
-        # Check active administrator assignment
         assignment = self.env[
             "project.workspace.company.admin"
         ].sudo().search([
@@ -181,11 +179,9 @@ class ResCompany(models.Model):
 
         return self.sudo().write(values)
 
-
-
-    def action_view_collaboration_administration(self):
+    def action_view_collaboration_administrators(self):
         self.ensure_one()
-        self.check_access()
+        self.check_access("read")
 
         Assignment = self.env[
             "project.workspace.company.admin"
@@ -196,12 +192,13 @@ class ResCompany(models.Model):
 
         action = self.env[
             "ir.actions.actions"
-        ]._for_xml_ids(
+        ]._for_xml_id(
             "project_collaboration."
             "action_company_administrators"
         )
+
         action["domain"] = [
-            ("company_ids","=", self.id)
+            ("company_id", "=", self.id),
         ]
 
         action["context"] = {

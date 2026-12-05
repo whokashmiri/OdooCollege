@@ -114,3 +114,9 @@ Unlike an ACL, it contains a domain that identifies the records a user may acces
 ensure_one() is an Odoo method that ensures your method is working with exactly one record, not zero or multiple records.
 
 @api.onchange decorator allows Odoo to execute a method when a field changes in the form interface.
+
+Calling super() allows Odoo to initialize the existing defaults before we customize them.
+
+@api.model decorator indicates that the method operates at the model level and does not require an existing company record.
+
+filtered() method returns records satisfying a Python condition.

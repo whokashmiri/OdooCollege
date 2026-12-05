@@ -30,6 +30,8 @@ class ProjectWorkspaceCompanyAdmin(models.Model):
         default = True,
     )
 
+    
+
     assigned_by_id = fields.Many2one(
         comodel_name="res.users",
         string="Assigned By",

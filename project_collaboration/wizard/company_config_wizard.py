@@ -6,6 +6,15 @@ class ProjectCompanyConfigWizard(models.TransientModel):
     _name = "project.company.config.wizard"
     _description = "Project Collaboration Company Configuration"
 
+    available_company_ids= fields.Many2many(
+        comodel_name="res.company",
+        relation="pc_config_wizard_available_company_rel",
+        column1="wizard_id",
+        column2="company_id",
+        string="Available Companies",
+        readonly=True,
+    )
+
     company_id = fields.Many2one(
         comodel_name="res.company",
         string="Company",
@@ -21,6 +30,53 @@ class ProjectCompanyConfigWizard(models.TransientModel):
         default = 5,
         required=True,
     )
+
+    @api.model
+    def default_get(self, fields_list):
+        values =  super().default_get(fields_list)
+
+        companies = self.env[
+            "res.company"
+        ]._get_configurable_companies()
+
+        if "available_company_ids" in fields_list:
+            values["available_company_ids"] = [
+                fields.Command.set(companies.ids)
+            ]
+
+        selected_company = companies.filtered(
+            lambda company: 
+            company.id == set.env.company.id
+        )
+
+        if not selected_company and len(companies) == 1:
+            selected_company = companies
+
+        if "company_id" in fields_list:
+            values["company_id"] = (
+                selected_company.id
+                if selected_company
+                else False
+            )
+
+        if selected_company:
+            settings = (
+                selected_company
+                ._get_collaboration_settings()
+            )
+
+            for field_name, value in settings.items():
+                if field_name in fields_list:
+                    values[field_name] = value
+
+        else:
+            if "collaboration_enabled" in fields_list:
+                values["collaboration_enabled"] = False
+
+            if "workspace_max_task_depth" in fields_list:
+                values["workspace_max_task_depth"] = 5
+
+        return values
 
 
   

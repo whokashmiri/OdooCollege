@@ -1,4 +1,3 @@
-
 <odoo>
 
     <record id="view_company_config_wizard_form" model="ir.ui.view">
@@ -8,11 +7,20 @@
         <field name="arch" type="xml">
 
             <form string="Company Configuration">
+            <field name="available_company_ids" invisible="True"/>
+
+            <div class="alert alert-warning" role="alert" invisible="available_company_ids">
+            No companies are available for Configuration.
+            Check your administrator assignments and
+            selected companies.
+            </div>
 
                 <group string="Company">
 
                     <field name="company_id"
-                           options="{'no_create': True, 'no_open': True}"/>
+                            domain="[('id', 'in', available_company_ids)]"
+                           options="{'no_create': True, 'no_open': True}"
+                           invisible = "not available_company_ids"/>
 
                 </group>
 
