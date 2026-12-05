@@ -56,7 +56,7 @@
                         <button name="action_view_collaboration_administrators"
                         type="object"
                         string="Manage Administrators"
-                        class="btn-secondary" invisible="not id">
+                        class="btn-secondary" invisible="not id"
                        />
                     
                         

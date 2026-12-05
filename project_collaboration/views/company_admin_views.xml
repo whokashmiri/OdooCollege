@@ -85,7 +85,7 @@
 
                     </group>
 
-                    <div  class="alert" "alert-info" role="alert">
+                    <div  class="alert alert-info" role="alert">
                     Company administrator assignments do not
                     automatically grand access to the projects
                    
@@ -128,9 +128,9 @@
                     <filter name="group_by_company"
                             string="Company"
                             context="{'group_by': 'company_id'}"/>
-                    <field name="group_by_user"
+                    <filter name="group_by_user"
                             string="Administrator"
-                            context="{'group_by':'user_id'}"/>
+                            context="{'group_by': 'user_id'}"/>
                 </group>
 
             </search>

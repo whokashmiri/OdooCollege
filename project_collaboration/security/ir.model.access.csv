@@ -3,3 +3,5 @@ access_company_admin_owner,company.admin.owner,model_project_workspace_company_a
 access_company_admin_user,company.admin.user,model_project_workspace_company_admin,group_collaboration_company_admin,1,0,0,0
 access_company_config_owner,company.config.owner,model_project_company_config_wizard,group_collaboration_platform_owner,1,1,1,1
 access_company_config_admin,company.config.admin,model_project_company_config_wizard,group_collaboration_company_admin,1,1,1,1
+access_my_access_user,my.access.user,model_project_my_access_wizard,group_collaboration_user,1,0,1,0
+access_my_access_client,my.access.client,model_project_my_access_wizard,group_collaboration_client,1,0,1,0
