@@ -1,5 +1,5 @@
 
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
 
@@ -41,6 +41,42 @@ class ResCompany(models.Model):
         "CHECK(workspace_max_task_depth >= 1)",
         "Maximum task depth must be at least 1.",
     )
+
+    @api.model
+    def _class_configurable_companies(self):
+        user = self.env.user
+
+        if not user.active:
+            return self.browse([])
+        if user.has_group(
+            "project_collaboration."
+            "group_collaboration_platform_owner"
+        ):
+            return self.search([], order="name, id")
+
+        if not user.has_group(
+            "project_collaboration."
+            "group_collaboration_platform_owner"
+        ):
+            return self.browse([])
+
+        eligible_company_ids = list(
+            set(user.company_ids.ids)
+            & set(self.env.companies.ids)
+        )
+
+        assignment = self.env[
+            "project.workspace.company.admin"
+        ].sudo().search([
+            ("user_id","=", user.id),
+            ("company_id" , "in" , eligible_company_ids),
+            ("active","=", True),
+        ])
+
+        return self.search([
+            ("id", "in", assignment.mapped("company_ids").ids,),
+        ], order="name, id")
+
 
     def _check_collaboration_admin(self):
         self.ensure_one()
@@ -144,3 +180,34 @@ class ResCompany(models.Model):
         }
 
         return self.sudo().write(values)
+
+
+
+    def action_view_collaboration_administration(self):
+        self.ensure_one()
+        self.check_access()
+
+        Assignment = self.env[
+            "project.workspace.company.admin"
+        ]
+
+        Assignment._check_owner_authority()
+        Assignment.check_access("read")
+
+        action = self.env[
+            "ir.actions.actions"
+        ]._for_xml_ids(
+            "project_collaboration."
+            "action_company_administrators"
+        )
+        action["domain"] = [
+            ("company_ids","=", self.id)
+        ]
+
+        action["context"] = {
+            "default_company_id": self.id,
+            "active_test": False,
+            "search_default_active_assignments": 1,
+        }
+
+        return action
