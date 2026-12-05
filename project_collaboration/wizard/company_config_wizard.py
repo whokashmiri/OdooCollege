@@ -46,7 +46,7 @@ class ProjectCompanyConfigWizard(models.TransientModel):
 
         selected_company = companies.filtered(
             lambda company: 
-            company.id == set.env.company.id
+            company.id == self.env.company.id
         )
 
         if not selected_company and len(companies) == 1:
