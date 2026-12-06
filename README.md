@@ -120,3 +120,11 @@ Calling super() allows Odoo to initialize the existing defaults before we custom
 @api.model decorator indicates that the method operates at the model level and does not require an existing company record.
 
 filtered() method returns records satisfying a Python condition.
+
+TransactionCase?
+it Allows us to test database backed application behavior within controlled transactions
+
+@classmethod
+def setUpClass(cls):
+super().setUpClass()
+This method creates the initial test data for each concrete test class.
