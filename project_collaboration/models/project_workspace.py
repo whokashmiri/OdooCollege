@@ -1,0 +1,407 @@
+
+from odoo import _, api, fields, models
+from odoo.exceptions import AccessError, ValidationError
+
+
+class ProjectWorkspace(models.Model):
+    _name = "project.workspace"
+    _description = "Project Workspace"
+    _rec_name = "name"
+    _order = "id desc"
+    _check_company_auto = True
+
+    registration_id = fields.Many2one(
+        comodel_name="project.workspace.registration",
+        string="Project Registration",
+        required=True,
+        readonly=True,
+        index=True,
+        ondelete="restrict",
+        copy=False,
+    )
+
+    name = fields.Char(
+        related="registration_id.name",
+        string="Project Name",
+        store=True,
+        readonly=True,
+    )
+
+    code = fields.Char(
+        related="registration_id.code",
+        string="Project Reference",
+        store=True,
+        readonly=True,
+        index=True,
+    )
+
+    company_id = fields.Many2one(
+        related="registration_id.company_id",
+        string="Company",
+        store=True,
+        readonly=True,
+        index=True,
+    )
+
+    manager_id = fields.Many2one(
+        related="registration_id.manager_id",
+        string="Primary Project Manager",
+        store=True,
+        readonly=True,
+        index=True,
+    )
+
+    state = fields.Selection(
+        related="registration_id.state",
+        string="Project Status",
+        store=True,
+        readonly=True,
+        index=True,
+    )
+
+    active = fields.Boolean(
+        related="registration_id.active",
+        store=True,
+        readonly=True,
+    )
+
+    description = fields.Text(
+        string="Project Description",
+    )
+
+    start_date = fields.Date(
+        string="Start Date",
+    )
+
+    planned_end_date = fields.Date(
+        string="Planned End Date",
+    )
+
+    actual_end_date = fields.Date(
+        string="Actual End Date",
+        readonly=True,
+        copy=False,
+    )
+
+    priority = fields.Selection(
+        selection=[
+            ("0", "Low"),
+            ("1", "Normal"),
+            ("2", "High"),
+            ("3", "Urgent"),
+        ],
+        string="Priority",
+        required=True,
+        default="1",
+    )
+
+    member_ids = fields.One2many(
+        comodel_name="project.workspace.member",
+        inverse_name="workspace_id",
+        string="Project Members",
+        readonly=True,
+        copy=False,
+    )
+
+    _unique_registration = models.Constraint(
+        "UNIQUE(registration_id)",
+        "A registration can have only one project workspace.",
+    )
+
+    _check_planned_project_dates = models.Constraint(
+        """
+        CHECK(
+            start_date IS NULL
+            OR planned_end_date IS NULL
+            OR planned_end_date >= start_date
+        )
+        """,
+        "The planned end date cannot be before "
+        "the project start date.",
+    )
+
+    _check_actual_project_dates = models.Constraint(
+        """
+        CHECK(
+            start_date IS NULL
+            OR actual_end_date IS NULL
+            OR actual_end_date >= start_date
+        )
+        """,
+        "The actual end date cannot be before "
+        "the project start date.",
+    )
+
+    @api.constrains(
+        "start_date",
+        "planned_end_date",
+        "actual_end_date",
+    )
+    def _check_project_dates(self):
+        for workspace in self:
+            if (
+                workspace.start_date
+                and workspace.planned_end_date
+                and workspace.planned_end_date
+                < workspace.start_date
+            ):
+                raise ValidationError(
+                    _("The planned end date cannot "
+                      "be before the start date.")
+                )
+
+            if (
+                workspace.start_date
+                and workspace.actual_end_date
+                and workspace.actual_end_date
+                < workspace.start_date
+            ):
+                raise ValidationError(
+                    _("The actual end date cannot "
+                      "be before the start date.")
+                )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if not self.env.su:
+            raise AccessError(
+                _("Create projects through the "
+                  "Project Registration interface.")
+            )
+
+        return super().create(vals_list)
+
+    def _check_project_manager_authority(self):
+        self.ensure_one()
+        self.check_access("write")
+
+        user = self.env.user
+
+        if not user.active:
+            raise AccessError(
+                _("Your user account is inactive.")
+            )
+
+        if user.has_group(
+            "project_collaboration."
+            "group_collaboration_platform_owner"
+        ):
+            return True
+
+        if not user.has_group(
+            "project_collaboration."
+            "group_collaboration_project_manager"
+        ):
+            raise AccessError(
+                _("You do not have the Project "
+                  "Manager application role.")
+            )
+
+        if self.company_id.id not in user.company_ids.ids:
+            raise AccessError(
+                _("You do not belong to the project company.")
+            )
+
+        if self.company_id.id not in self.env.companies.ids:
+            raise AccessError(
+                _("Select the project company first.")
+            )
+
+        membership = self.env[
+            "project.workspace.member"
+        ].sudo().search([
+            ("workspace_id", "=", self.id),
+            ("user_id", "=", user.id),
+            ("role", "=", "manager"),
+            ("state", "=", "active"),
+        ], limit=1)
+
+        if not membership:
+            raise AccessError(
+                _("An active project manager "
+                  "membership is required.")
+            )
+
+        return True
+
+    def _check_workspace_editable(self):
+        self.ensure_one()
+        self._check_project_manager_authority()
+
+        if not self.active:
+            raise ValidationError(
+                _("Archived projects are read-only.")
+            )
+
+        if self.state in ("completed", "cancelled"):
+            raise ValidationError(
+                _("Completed or cancelled projects "
+                  "cannot be edited.")
+            )
+
+        if not self.company_id.sudo().collaboration_enabled:
+            raise ValidationError(
+                _("Project Collaboration is disabled "
+                  "for this company.")
+            )
+
+    def write(self, vals):
+        allowed_fields = {
+            "description",
+            "start_date",
+            "planned_end_date",
+            "priority",
+        }
+
+        self.check_access("write")
+
+        if set(vals) - allowed_fields:
+            raise AccessError(
+                _("Protected project fields cannot "
+                  "be modified directly.")
+            )
+
+        for workspace in self:
+            workspace._check_workspace_editable()
+
+        return super().write(vals)
+
+    def _transition_state(self, target_state):
+        self.ensure_one()
+        self._check_workspace_editable()
+
+        transitions = {
+            "draft": {"planning", "cancelled"},
+            "planning": {"active", "cancelled"},
+            "active": {
+                "on_hold",
+                "completed",
+                "cancelled",
+            },
+            "on_hold": {"active", "cancelled"},
+            "completed": set(),
+            "cancelled": set(),
+        }
+
+        if target_state not in transitions[self.state]:
+            raise ValidationError(
+                _("The requested project lifecycle "
+                  "transition is not permitted.")
+            )
+
+        if target_state == "active":
+            self.env[
+                "project.workspace.registration"
+            ]._check_manager_eligibility(
+                self.company_id,
+                self.manager_id,
+            )
+
+            primary_membership = self.env[
+                "project.workspace.member"
+            ].sudo().search([
+                ("workspace_id", "=", self.id),
+                ("user_id", "=", self.manager_id.id),
+                ("role", "=", "manager"),
+                ("state", "=", "active"),
+            ], limit=1)
+
+            if not primary_membership:
+                raise ValidationError(
+                    _("The primary project manager "
+                      "must have active membership.")
+                )
+
+        if target_state == "completed":
+            completion_date = fields.Date.context_today(self)
+
+            if (
+                self.start_date
+                and completion_date < self.start_date
+            ):
+                raise ValidationError(
+                    _("The project cannot be completed "
+                      "before its start date.")
+                )
+
+            super(ProjectWorkspace, self).write({
+                "actual_end_date": completion_date,
+            })
+
+        self.sudo().registration_id._set_lifecycle_values({
+            "state": target_state,
+        })
+
+        return True
+
+    def action_plan(self):
+        return self._transition_state("planning")
+
+    def action_start(self):
+        return self._transition_state("active")
+
+    def action_hold(self):
+        return self._transition_state("on_hold")
+
+    def action_resume(self):
+        return self._transition_state("active")
+
+    def action_complete(self):
+        return self._transition_state("completed")
+
+    def action_cancel(self):
+        return self._transition_state("cancelled")
+
+    def _check_archive_authority(self):
+        self.ensure_one()
+        self.check_access("write")
+
+        if (
+            not self.env.user.active
+            or not self.env.user.has_group(
+                "project_collaboration."
+                "group_collaboration_platform_owner"
+            )
+        ):
+            raise AccessError(
+                _("Only the Platform Owner can "
+                  "archive or restore projects.")
+            )
+
+    def action_archive(self):
+        for workspace in self:
+            workspace._check_archive_authority()
+
+            if workspace.state not in (
+                "completed",
+                "cancelled",
+            ):
+                raise ValidationError(
+                    _("Only completed or cancelled "
+                      "projects can be archived.")
+                )
+
+        for workspace in self:
+            workspace.sudo().registration_id \
+                ._set_lifecycle_values({
+                    "active": False,
+                })
+
+        return True
+
+    def action_unarchive(self):
+        for workspace in self:
+            workspace._check_archive_authority()
+
+        for workspace in self:
+            workspace.sudo().registration_id \
+                ._set_lifecycle_values({
+                    "active": True,
+                })
+
+        return True
+
+    def unlink(self):
+        raise AccessError(
+            _("Project workspaces cannot be deleted.")
+        )
