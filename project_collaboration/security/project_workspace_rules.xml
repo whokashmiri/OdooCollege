@@ -1,0 +1,105 @@
+
+<odoo>
+
+    <record id="rule_project_registration_boundary" model="ir.rule">
+
+        <field name="name">Project Registration Administration Boundary</field>
+
+        <field name="model_id" ref="model_project_workspace_registration"/>
+
+        <field name="domain_force">(
+            []
+            if user.has_group(
+                'project_collaboration.group_collaboration_platform_owner'
+            )
+            else [
+                ('company_id', 'in', company_ids),
+                (
+                    'company_id',
+                    'any',
+                    [
+                        (
+                            'workspace_admin_ids',
+                            'any',
+                            [
+                                ('user_id', '=', user.id),
+                                ('active', '=', True)
+                            ]
+                        )
+                    ]
+                )
+            ]
+            if user.has_group(
+                'project_collaboration.group_collaboration_company_admin'
+            )
+            else [('id', '=', False)]
+        )</field>
+
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+
+    </record>
+
+
+    <record id="rule_project_workspace_membership_boundary" model="ir.rule">
+
+        <field name="name">Project Workspace Membership Boundary</field>
+
+        <field name="model_id" ref="model_project_workspace"/>
+
+        <field name="domain_force">(
+            []
+            if user.has_group(
+                'project_collaboration.group_collaboration_platform_owner'
+            )
+            else [
+                ('company_id', 'in', company_ids),
+                (
+                    'member_ids',
+                    'any',
+                    [
+                        ('user_id', '=', user.id),
+                        ('state', '=', 'active'),
+                        ('role', 'in', ['manager', 'member'])
+                    ]
+                )
+            ]
+        )</field>
+
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+
+    </record>
+
+
+    <record id="rule_project_membership_boundary" model="ir.rule">
+
+        <field name="name">Project Membership Access Boundary</field>
+
+        <field name="model_id" ref="model_project_workspace_member"/>
+
+        <field name="domain_force">(
+            []
+            if user.has_group(
+                'project_collaboration.group_collaboration_platform_owner'
+            )
+            else [
+                ('company_id', 'in', company_ids),
+                ('user_id', '=', user.id),
+                ('state', '=', 'active'),
+                ('role', 'in', ['manager', 'member'])
+            ]
+        )</field>
+
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+
+    </record>
+
+</odoo>
