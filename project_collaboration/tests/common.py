@@ -192,7 +192,26 @@ class CollaborationTestCommon(TransactionCase):
             with self.env.cr.savepoint():
                 operation()
 
+    
     def assert_rejected(self, error_type, operation):
-        with self.assertRaises(error_type):
-            with self.env.cr.savepoint():
-                operation()
+        if isinstance(error_type, tuple):
+            try:
+                with self.env.cr.savepoint():
+                    operation()
+
+                    self.fail(
+                        "Expected one of the following exceptions: "
+                        + ", ".join(
+                            error.__name__
+                            for error in error_type
+                        )
+                    )
+
+            except error_type:
+                return
+
+        else:
+            with self.assertRaises(error_type):
+                with self.env.cr.savepoint():
+                    operation()
+

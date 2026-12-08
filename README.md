@@ -128,3 +128,30 @@ it Allows us to test database backed application behavior within controlled tran
 def setUpClass(cls):
 super().setUpClass()
 This method creates the initial test data for each concrete test class.
+
+Why store=True?
+Ordinary related fields can calculate their values when requested.
+With store=True, Odoo maintains the related value in the database, making it available for efficient searching, grouping, indexing and record-rule filtering.
+
+Explain all authorization and lifecycle methods
+Method ======================Responsibility
+\_check_project_dates()========Validate chronological date relationships
+create()==================== Block direct ordinary-user workspace creation
+\_check_project_manager_authority()= Verify original caller, record access and project-specific authority
+\_check_workspace_editable() =Prevent edits to archived, terminal or disabled-company projects
+write()===================Restrict direct changes to approved content fields
+\_transition_state() =====Validate and perform lifecycle transitions
+action_plan() =========Move an eligible draft project to Planning
+action_start()========== Activate an eligible project
+action_hold()===== Put an active project On Hold
+action_resume()=== Return an eligible project to Active
+action_complete()===Complete an active project and record its completion date
+action_cancel() === Cancel a project from a permitted state
+\_check_archive_authority()=== Verify Platform Owner archive authority
+action_archive()====Archive a completed or cancelled project
+action_unarchive()=== Restore an archived project without changing its business state
+unlink()=== Prohibit project deletion
+
+Explain the relational any! domain operator
+This is an important new Odoo ORM concept.
+Odoo 19 supports the any operator for matching relational records against a nested domain. The any! variation bypasses the related model's access checks while evaluating that relationship
