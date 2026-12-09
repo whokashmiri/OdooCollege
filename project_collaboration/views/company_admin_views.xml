@@ -15,7 +15,7 @@
             <list string="Company Administrators"
                   delete="false"
                   duplicate="false"
-                  decoration-muted="not-active">
+                  decoration-muted="not active">
 
                 <field name="company_id"/>
                 <field name="user_id"/>
@@ -85,10 +85,9 @@
 
                     </group>
 
-                    <div  class="alert alert-info" role="alert">
-                    Company administrator assignments do not
-                    automatically grand access to the projects
-                   
+                    <div class="alert alert-info" role="alert">
+                        Company administrator assignments do not
+                        automatically grant access to project contents.
                     </div>
 
                 </sheet>
@@ -160,12 +159,15 @@
     </record>
 
 
-    <!-- Root Application Menu -->
-    <menuitem id="menu_project_collaboration_root"
-              name="Project Collaboration"
-              sequence="10"
-              groups="group_collaboration_platform_owner,group_collaboration_company_admin"/>
 
+    <!-- Root Application Menu -->
+            <menuitem id="menu_project_collaboration_root"
+                name="Project Collaboration"
+                sequence="10"/>
+
+            <record id="menu_project_collaboration_root" model="ir.ui.menu">
+                <field name="group_ids" eval="[Command.set([ ref('group_collaboration_user'),ref('group_collaboration_client')])]"/>
+                </record>
 
     <!-- Administration Menu -->
     <menuitem id="menu_collaboration_administration"

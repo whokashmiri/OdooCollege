@@ -1,7 +1,6 @@
-
 {
     "name": "Project Collaboration",
-    "version": "19.0.1.3.0",
+    "version": "19.0.1.3.1",
     "summary": "Secure multi-company project management and collaboration",
     "description": """
         Project Collaboration
@@ -27,6 +26,9 @@
         "views/company_views.xml",
         "wizard/company_config_wizard_views.xml",
         "wizard/my_access_wizard_views.xml",
+        "views/project_registration_views.xml",
+        "views/project_views.xml",
+        "views/project_menus.xml",
     ],
     "installable": True,
     "application": True,

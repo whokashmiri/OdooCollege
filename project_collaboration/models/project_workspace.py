@@ -1,4 +1,3 @@
-
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
@@ -49,6 +48,16 @@ class ProjectWorkspace(models.Model):
         store=True,
         readonly=True,
         index=True,
+    )
+
+    can_manage_project = fields.Boolean(
+    string="Can Manage Project",
+    compute="_compute_project_permissions",
+)
+
+    can_edit_project = fields.Boolean(
+        string="Can Edit Project",
+        compute="_compute_project_permissions",
     )
 
     state = fields.Selection(
@@ -170,6 +179,37 @@ class ProjectWorkspace(models.Model):
             )
 
         return super().create(vals_list)
+
+    @api.depends(
+            "state",
+            "active",
+            "company_id",
+            "member_ids.state",
+            "member_ids.role",
+            "member_ids.user_id",
+    )
+
+    @api.depends_context("uid","company")
+    def _compute_project_permissions(self):
+        for workspace in self:
+            workspace.can_manage_project = False
+            workspace.can_edit_project = False
+
+            try:
+                workspace._check_project_manager_authority()
+            except AccessError:
+                continue
+
+            workspace.can_manage_project = True
+
+            try:
+                workspace._check_workspace_editable()
+            except(AccessError , ValidationError):
+                continue
+
+            workspace.can_edit_project = True
+
+
 
     def _check_project_manager_authority(self):
         self.ensure_one()
@@ -335,15 +375,30 @@ class ProjectWorkspace(models.Model):
         return True
 
     def action_plan(self):
+        
         return self._transition_state("planning")
 
     def action_start(self):
+        self.ensure_one()
+        self._check_workspace_editable()
+
+        if self.state != "planning":
+            raise ValidationError(
+                _("Only projects in Planning can be started")
+            )
         return self._transition_state("active")
 
     def action_hold(self):
         return self._transition_state("on_hold")
 
     def action_resume(self):
+        self.ensure_one()
+        self._check_workspace_editable()
+
+        if self.state != "on_hold":
+            raise ValidationError(
+                _("Only project on Hold can be resumed")
+            )
         return self._transition_state("active")
 
     def action_complete(self):

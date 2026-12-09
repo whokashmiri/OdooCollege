@@ -1,4 +1,3 @@
-
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
@@ -39,7 +38,13 @@ class ProjectWorkspaceRegistration(models.Model):
         required=True,
         index=True,
         ondelete="restrict",
-        default=lambda self: self.env.company,
+        default=lambda self: self._default_project_company(),
+    )
+
+    available_company_ids = fields.Many2many(
+        comodel_name="res.company",
+        string="Available Companies",
+        compute="_compute_available_company_ids"
     )
 
     manager_id = fields.Many2one(
@@ -102,6 +107,18 @@ class ProjectWorkspaceRegistration(models.Model):
                 _("The selected user must hold the "
                   "Project Manager application role.")
             )
+
+    @api.model
+    def _default_project_company(self):
+        companies = self.env[
+            "res.company"
+        ]._get_configurable_companies()
+
+        if self.env.company in companies:
+            return self.env.company
+        if len(companies) == 1:
+            return companies
+        return False
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -228,6 +245,14 @@ class ProjectWorkspaceRegistration(models.Model):
 
         return registrations
 
+    @api.depends_context("uid","company")
+    def _compute_available_company_ids(self):
+        companies = self.env[
+            "res.company"
+        ]._get_configurable_companies()
+
+        for registration in self:
+            registration.available_company_ids = companies
 
     def write(self, vals):
         self.check_access("write")
@@ -257,6 +282,14 @@ class ProjectWorkspaceRegistration(models.Model):
                     _("Archived registration cannot be edited.")
                 )
 
+            if registration.state in (
+                "completed","cancelled",
+            ):
+                raise ValidationError(
+                    _("Completed or cancelled Project "
+                      "registration cannot be edited")
+                )
+
         if "name" in values:
             values["name"] =(
                 values["name"] or ""
@@ -269,6 +302,53 @@ class ProjectWorkspaceRegistration(models.Model):
 
         return super().write(values)
 
+
+    def action_open_workspace(self):
+        self.ensure_one()
+        self.check_access("read")
+
+        if(
+            not self.env.user.active
+            or not self.env.user.has_group(
+                "project_collaboration."
+                "group_collaboration_platform_owner"
+            )
+        ):
+            raise AccessError(
+                _("only the Platform owner can open a "
+                  "workspace from project registration.")
+            )
+        workspace = self.env[
+            "project.workspace"
+        ].with_context(
+            active_test = False
+        ).search([
+             ("registration_id", "=", self.id),
+        ], limit=1)
+
+        if not workspace:
+            raise AccessError(
+                _("The Project workspace is unavailable")
+            )
+        workspace.check_access("read")
+
+        return{
+            "type": "ir.actions.act_window",
+            "name": _("Project Workspace"),
+            "res_model": "project.workspace",
+            "res_id": workspace.id,
+            "view_mode": "form",
+            "views": [
+                (
+                    self.env.ref(
+                        "project_collaboration."
+                        "view_project_workspace_form"
+                    ).id,
+                    "form"
+                ),
+            ],
+            "target": "current",
+        }
 
     def _set_lifecycle_values(self, values):
         self.ensure_one()

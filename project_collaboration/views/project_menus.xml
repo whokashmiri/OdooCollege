@@ -1,0 +1,29 @@
+<odoo>
+
+    <menuitem
+        id="menu_project_registrations"
+        name="Project Registrations"
+        parent="menu_collaboration_administration"
+        action="action_project_registrations"
+        sequence="30"
+        groups="group_collaboration_platform_owner,group_collaboration_company_admin"
+    />
+
+    <menuitem
+        id="menu_project_workspaces_root"
+        name="Projects"
+        parent="menu_project_collaboration_root"
+        sequence="20"
+        groups="group_collaboration_platform_owner,group_collaboration_project_member"
+    />
+
+    <menuitem
+        id="menu_project_workspaces"
+        name="Project Workspaces"
+        parent="menu_project_workspaces_root"
+        action="action_project_workspaces"
+        sequence="10"
+        groups="group_collaboration_platform_owner,group_collaboration_project_member"
+    />
+
+</odoo>

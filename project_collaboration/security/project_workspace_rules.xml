@@ -1,6 +1,7 @@
 
 <odoo>
 
+    <!-- Project Registration Administration Boundary -->
     <record id="rule_project_registration_boundary" model="ir.rule">
 
         <field name="name">Project Registration Administration Boundary</field>
@@ -8,7 +9,9 @@
         <field name="model_id" ref="model_project_workspace_registration"/>
 
         <field name="domain_force">(
-            []
+            [('id', '=', False)]
+            if not user.active
+            else []
             if user.has_group(
                 'project_collaboration.group_collaboration_platform_owner'
             )
@@ -43,6 +46,7 @@
     </record>
 
 
+    <!-- Project Workspace Membership Boundary -->
     <record id="rule_project_workspace_membership_boundary" model="ir.rule">
 
         <field name="name">Project Workspace Membership Boundary</field>
@@ -50,7 +54,9 @@
         <field name="model_id" ref="model_project_workspace"/>
 
         <field name="domain_force">(
-            []
+            [('id', '=', False)]
+            if not user.active
+            else []
             if user.has_group(
                 'project_collaboration.group_collaboration_platform_owner'
             )
@@ -62,10 +68,22 @@
                     [
                         ('user_id', '=', user.id),
                         ('state', '=', 'active'),
-                        ('role', 'in', ['manager', 'member'])
+                        (
+                            'role',
+                            'in',
+                            ['manager', 'member']
+                            if user.has_group(
+                                'project_collaboration.group_collaboration_project_manager'
+                            )
+                            else ['member']
+                        )
                     ]
                 )
             ]
+            if user.has_group(
+                'project_collaboration.group_collaboration_project_member'
+            )
+            else [('id', '=', False)]
         )</field>
 
         <field name="perm_read" eval="True"/>
@@ -76,6 +94,7 @@
     </record>
 
 
+    <!-- Project Membership Access Boundary -->
     <record id="rule_project_membership_boundary" model="ir.rule">
 
         <field name="name">Project Membership Access Boundary</field>
@@ -83,7 +102,9 @@
         <field name="model_id" ref="model_project_workspace_member"/>
 
         <field name="domain_force">(
-            []
+            [('id', '=', False)]
+            if not user.active
+            else []
             if user.has_group(
                 'project_collaboration.group_collaboration_platform_owner'
             )
@@ -91,8 +112,20 @@
                 ('company_id', 'in', company_ids),
                 ('user_id', '=', user.id),
                 ('state', '=', 'active'),
-                ('role', 'in', ['manager', 'member'])
+                (
+                    'role',
+                    'in',
+                    ['manager', 'member']
+                    if user.has_group(
+                        'project_collaboration.group_collaboration_project_manager'
+                    )
+                    else ['member']
+                )
             ]
+            if user.has_group(
+                'project_collaboration.group_collaboration_project_member'
+            )
+            else [('id', '=', False)]
         )</field>
 
         <field name="perm_read" eval="True"/>

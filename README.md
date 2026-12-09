@@ -119,6 +119,10 @@ Calling super() allows Odoo to initialize the existing defaults before we custom
 
 @api.model decorator indicates that the method operates at the model level and does not require an existing company record.
 
+@api.depends() identifies record fields that influence the result.
+
+@api.depends_context() identifies relevant execution context values.
+
 filtered() method returns records satisfying a Python condition.
 
 TransactionCase?
