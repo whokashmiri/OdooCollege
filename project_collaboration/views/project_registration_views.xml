@@ -1,0 +1,247 @@
+<odoo>
+
+    <!-- Registration list view -->
+    <record id="view_project_registration_list" model="ir.ui.view">
+        <field name="name">project.workspace.registration.list</field>
+        <field name="model">project.workspace.registration</field>
+
+        <field name="arch" type="xml">
+            <list string="Project Registrations"
+                  delete="false"
+                  duplicate="false"
+                  import="false"
+                  decoration-muted="not active">
+
+                <field name="code"/>
+
+                <field name="name"/>
+
+                <field name="company_id"/>
+
+                <field name="manager_id"/>
+
+                <field name="state"
+                       widget="badge"
+                       decoration-success="state == 'completed'"
+                       decoration-info="state == 'active'"
+                       decoration-warning="state == 'on_hold'"
+                       decoration-danger="state == 'cancelled'"/>
+
+                <field name="active"
+                       column_invisible="True"/>
+
+                <field name="create_uid"
+                       optional="hide"/>
+
+                <field name="create_date"
+                       optional="hide"/>
+
+            </list>
+        </field>
+    </record>
+
+
+    <!-- Registration form view -->
+    <record id="view_project_registration_form" model="ir.ui.view">
+        <field name="name">project.workspace.registration.form</field>
+        <field name="model">project.workspace.registration</field>
+
+        <field name="arch" type="xml">
+            <form string="Project Registration"
+                  delete="false"
+                  duplicate="false">
+
+                <header>
+
+                    <button name="action_open_workspace"
+                            string="Open Workspace"
+                            type="object"
+                            class="btn-primary"
+                            groups="project_collaboration.group_collaboration_platform_owner"
+                            invisible="not id"/>
+
+                    <field name="state"
+                           widget="statusbar"
+                           statusbar_visible="draft,planning,active,on_hold,completed,cancelled"
+                           readonly="True"/>
+
+                </header>
+
+                <sheet>
+
+                    <field name="active"
+                           invisible="True"/>
+
+                    <field name="available_company_ids"
+                           invisible="True"/>
+
+                    <widget name="web_ribbon"
+                            title="Archived"
+                            bg_color="text-bg-danger"
+                            invisible="active"/>
+
+                    <div class="alert alert-warning"
+                         role="alert"
+                         invisible="id or available_company_ids">
+                        No authorized companies are available.
+                        Check your administrator assignments
+                        and selected companies.
+                    </div>
+
+                    <div class="oe_title">
+
+                        <label for="name"/>
+
+                        <h1>
+                            <field name="name"
+                                   placeholder="Enter project name..."
+                                   readonly="not active or state in ['completed', 'cancelled']"/>
+                        </h1>
+
+                    </div>
+
+                    <group>
+
+                        <group string="Project Identity">
+
+                            <field name="code"
+                                   readonly="True"
+                                   invisible="not id"/>
+
+                            <field name="company_id"
+                                   domain="[('id', 'in', available_company_ids)]"
+                                   readonly="id"
+                                   options="{'no_create': True, 'no_open': True}"/>
+
+                            <field name="manager_id"
+                                   domain="[('active', '=', True), ('company_ids', 'in', [company_id])]"
+                                   readonly="id"
+                                   options="{'no_create': True, 'no_open': True}"/>
+
+                        </group>
+
+                        <group string="Registration History"
+                               invisible="not id">
+
+                            <field name="create_uid"
+                                   string="Registered By"
+                                   readonly="True"/>
+
+                            <field name="create_date"
+                                   string="Registered At"
+                                   readonly="True"/>
+
+                            <field name="write_date"
+                                   string="Last Updated"
+                                   readonly="True"/>
+
+                        </group>
+
+                    </group>
+
+                    <group string="Manager Assignment">
+
+                        <field name="assignment_reason"
+                               placeholder="Explain the initial manager allocation..."
+                               readonly="id"/>
+
+                    </group>
+
+                    <div class="alert alert-info"
+                         role="alert">
+                        Registration provides administrative
+                        project information only.
+                        Access to project contents requires
+                        separate project authorization.
+                    </div>
+
+                </sheet>
+
+            </form>
+        </field>
+    </record>
+
+
+    <!-- Registration search view -->
+    <record id="view_project_registration_search" model="ir.ui.view">
+        <field name="name">project.workspace.registration.search</field>
+        <field name="model">project.workspace.registration</field>
+
+        <field name="arch" type="xml">
+            <search string="Search Project Registrations">
+
+                <field name="name"/>
+
+                <field name="code"/>
+
+                <field name="company_id"/>
+
+                <field name="manager_id"/>
+
+                <separator/>
+
+                <filter name="not_archived"
+                        string="Not Archived"
+                        domain="[('active', '=', True)]"/>
+
+                <filter name="archived"
+                        string="Archived"
+                        domain="[('active', '=', False)]"/>
+
+                <separator/>
+
+                <filter name="draft_projects"
+                        string="Draft"
+                        domain="[('state', '=', 'draft')]"/>
+
+                <filter name="active_projects"
+                        string="Active Projects"
+                        domain="[('state', '=', 'active')]"/>
+
+                <filter name="completed_projects"
+                        string="Completed"
+                        domain="[('state', '=', 'completed')]"/>
+
+                <group>
+
+                    <filter name="group_company"
+                            string="Company"
+                            context="{'group_by': 'company_id'}"/>
+
+                    <filter name="group_manager"
+                            string="Manager"
+                            context="{'group_by': 'manager_id'}"/>
+
+                    <filter name="group_state"
+                            string="Status"
+                            context="{'group_by': 'state'}"/>
+
+                </group>
+
+            </search>
+        </field>
+    </record>
+
+
+    <!-- Registration window action -->
+    <record id="action_project_registrations" model="ir.actions.act_window">
+        <field name="name">Project Registrations</field>
+        <field name="res_model">project.workspace.registration</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_project_registration_search"/>
+        <field name="context">{'active_test': False, 'search_default_not_archived': 1}</field>
+
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Register your first project.
+            </p>
+            <p>
+                Select an authorized company and an eligible
+                project manager. The workspace and its initial
+                manager membership will be created automatically.
+            </p>
+        </field>
+
+    </record>
+
+</odoo>
