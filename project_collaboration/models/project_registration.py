@@ -81,6 +81,56 @@ class ProjectWorkspaceRegistration(models.Model):
         "The project reference must be unique.",
     )
 
+
+
+    def _set_primary_manager(self, manager):
+        self.ensure_one()
+        manager.ensure_one()
+
+        if not self.env.su:
+            raise AccessError(
+                _("Internal primary manager "
+                  "replacement operation required.")
+            )
+
+        self._check_manager_eligibility(
+            self.company_id,
+            manager,
+        )
+
+        workspace = self.env[
+            "project.workspace"
+        ].sudo().with_context(
+            active_test=False
+        ).search([
+            ("registration_id", "=", self.id),
+        ], limit=1)
+
+        if not workspace:
+            raise ValidationError(
+                _("The associated workspace does not exist.")
+            )
+
+        membership = self.env[
+            "project.workspace.member"
+        ].sudo().search([
+            ("workspace_id", "=", workspace.id),
+            ("user_id", "=", manager.id),
+            ("role", "=", "manager"),
+            ("state", "=", "active"),
+        ], limit=1)
+
+        if not membership:
+            raise ValidationError(
+                _("The replacement manager must have "
+                  "an active manager membership.")
+            )
+
+        return super().write({
+            "manager_id": manager.id,
+        })
+
+
     @api.model
     def _check_manager_eligibility(self, company, manager):
         company.ensure_one()
@@ -232,14 +282,26 @@ class ProjectWorkspaceRegistration(models.Model):
                 "priority": "1",
             })
 
-            self.env[
+            membership = self.env[
                 "project.workspace.member"
             ].with_context(clean_context).sudo().create({
-                "workspace_id": workspace.id,
+                 "workspace_id": workspace.id,
                 "user_id": manager.id,
                 "role": "manager",
                 "state": "active",
+                "invited_by_id": self.env.uid,
+                "invited_at": fields.Datetime.now(),
+                "joined_at": fields.Datetime.now(),
+                "change_reason": (
+                    reason or "Initial project manager assignment"
+                ),
             })
+            membership._record_audit(
+                event="initial_assignment",
+                reason=(
+                    reason or "Initial project manager assignment"
+                ),
+            )
 
             registrations |= registration
 

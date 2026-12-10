@@ -306,6 +306,95 @@ class ProjectWorkspace(models.Model):
 
         return super().write(vals)
 
+
+    
+    def action_invite_member(
+        self,
+        user_id,
+        role,
+        reason,
+    ):
+        self.ensure_one()
+
+        authority = (
+            self._check_membership_management_authority()
+        )
+
+        reason = self._validate_membership_reason(
+            reason
+        )
+
+        self._check_manageable_membership_role(
+            authority,
+            role,
+        )
+
+        if type(user_id) is not int or user_id <= 0:
+            raise ValidationError(
+                _("A valid user is required.")
+            )
+
+        if (
+            user_id == self.env.uid
+            and authority == "manager"
+        ):
+            raise AccessError(
+                _("Project Managers cannot invite themselves.")
+            )
+
+        user = self.env[
+            "res.users"
+        ].sudo().browse(user_id).exists()
+
+        if not user:
+            raise ValidationError(
+                _("The selected user does not exist.")
+            )
+
+        Membership = self.env[
+            "project.workspace.member"
+        ]
+
+        Membership._check_user_eligibility(
+            self,
+            user,
+            role,
+        )
+
+        membership_model = (
+            Membership.with_context({}).sudo()
+        )
+
+        existing = membership_model.search([
+            ("workspace_id", "=", self.id),
+            ("user_id", "=", user.id),
+        ], limit=1)
+
+        if existing:
+            raise ValidationError(
+                _("This user already has a project "
+                  "membership. Use the appropriate "
+                  "membership lifecycle operation.")
+            )
+
+        membership = membership_model.create({
+            "workspace_id": self.id,
+            "user_id": user.id,
+            "role": role,
+            "state": "invited",
+            "invited_by_id": self.env.uid,
+            "invited_at": fields.Datetime.now(),
+            "change_reason": reason,
+        })
+
+        membership._record_audit(
+            event="invited",
+            reason=reason,
+        )
+
+        return True
+
+
     def _transition_state(self, target_state):
         self.ensure_one()
         self._check_workspace_editable()
@@ -374,9 +463,305 @@ class ProjectWorkspace(models.Model):
 
         return True
 
+
+
+
+    def _transition_membership(
+        self,
+        user_id,
+        target_state,
+        reason,
+    ):
+        self.ensure_one()
+
+        authority = (
+            self._check_membership_management_authority()
+        )
+
+        reason = self._validate_membership_reason(
+            reason
+        )
+
+        membership = self._get_membership_for_operation(
+            user_id
+        )
+
+        self._check_manageable_membership_role(
+            authority,
+            membership.role,
+        )
+
+        transitions = {
+            "invited": {"active", "removed"},
+            "active": {"suspended", "removed"},
+            "suspended": {"active", "removed"},
+            "removed": {"invited"},
+        }
+
+        if target_state not in transitions[
+            membership.state
+        ]:
+            raise ValidationError(
+                _("The requested membership transition "
+                  "is not permitted.")
+            )
+
+        if target_state in (
+            "suspended",
+            "removed",
+        ):
+            self._check_primary_manager_protection(
+                membership
+            )
+
+        if target_state in (
+            "active",
+            "invited",
+        ):
+            membership._check_user_eligibility(
+                self,
+                membership.user_id,
+                membership.role,
+            )
+
+        now = fields.Datetime.now()
+
+        values = {
+            "state": target_state,
+        }
+
+        if target_state == "active":
+            if membership.state == "invited":
+                values["joined_at"] = now
+
+            elif not membership.joined_at:
+                values["joined_at"] = now
+
+            event = "activated"
+
+        elif target_state == "suspended":
+            values["suspended_at"] = now
+            event = "suspended"
+
+        elif target_state == "removed":
+            values["removed_at"] = now
+            event = "removed"
+
+        else:
+            values.update({
+                "invited_by_id": self.env.uid,
+                "invited_at": now,
+                "joined_at": False,
+                "suspended_at": False,
+                "removed_at": False,
+            })
+
+            event = "reinvited"
+
+        return membership._apply_membership_change(
+            values=values,
+            event=event,
+            reason=reason,
+        )
+
+    def action_activate_member(
+        self,
+        user_id,
+        reason,
+    ):
+        return self._transition_membership(
+            user_id,
+            "active",
+            reason,
+        )
+
+    def action_suspend_member(
+        self,
+        user_id,
+        reason,
+    ):
+        return self._transition_membership(
+            user_id,
+            "suspended",
+            reason,
+        )
+
+    def action_remove_member(
+        self,
+        user_id,
+        reason,
+    ):
+        return self._transition_membership(
+            user_id,
+            "removed",
+            reason,
+        )
+
+    def action_reinvite_member(
+        self,
+        user_id,
+        reason,
+    ):
+        return self._transition_membership(
+            user_id,
+            "invited",
+            reason,
+        )
+
+
+
     def action_plan(self):
         
         return self._transition_state("planning")
+
+
+
+
+    def action_change_member_role(
+        self,
+        user_id,
+        new_role,
+        reason,
+    ):
+        self.ensure_one()
+
+        authority = (
+            self._check_membership_management_authority()
+        )
+
+        if authority not in (
+            "owner",
+            "company_admin",
+        ):
+            raise AccessError(
+                _("Only the Platform Owner or an "
+                  "authorized Company Administrator "
+                  "can change project membership roles.")
+            )
+
+        reason = self._validate_membership_reason(
+            reason
+        )
+
+        membership = self._get_membership_for_operation(
+            user_id
+        )
+
+        self._check_manageable_membership_role(
+            authority,
+            new_role,
+        )
+
+        if membership.state not in (
+            "invited",
+            "active",
+        ):
+            raise ValidationError(
+                _("Only invited or active memberships "
+                  "can have their roles changed.")
+            )
+
+        if membership.role == new_role:
+            raise ValidationError(
+                _("The membership already has "
+                  "the requested role.")
+            )
+
+        if new_role != "manager":
+            self._check_primary_manager_protection(
+                membership
+            )
+
+        membership._check_user_eligibility(
+            self,
+            membership.user_id,
+            new_role,
+        )
+
+        return membership._apply_membership_change(
+            values={
+                "role": new_role,
+            },
+            event="role_changed",
+            reason=reason,
+        )
+
+
+
+
+
+
+    def action_replace_primary_manager(
+        self,
+        user_id,
+        reason,
+    ):
+        self.ensure_one()
+
+        authority = (
+            self._check_membership_management_authority()
+        )
+
+        if authority not in (
+            "owner",
+            "company_admin",
+        ):
+            raise AccessError(
+                _("Only the Platform Owner or an "
+                  "authorized Company Administrator "
+                  "can replace the primary manager.")
+            )
+
+        reason = self._validate_membership_reason(
+            reason
+        )
+
+        workspace = self.sudo()
+
+        membership = self._get_membership_for_operation(
+            user_id
+        )
+
+        if membership.user_id == workspace.manager_id:
+            raise ValidationError(
+                _("This user is already "
+                  "the primary project manager.")
+            )
+
+        if (
+            membership.role != "manager"
+            or membership.state != "active"
+        ):
+            raise ValidationError(
+                _("The replacement user must have "
+                  "an active manager membership.")
+            )
+
+        membership._check_user_eligibility(
+            workspace,
+            membership.user_id,
+            "manager",
+        )
+
+        previous_manager = workspace.manager_id
+
+        workspace.registration_id._set_primary_manager(
+            membership.user_id
+        )
+
+        membership._record_audit(
+            event="manager_replaced",
+            reason=(
+                f"{reason}\n"
+                f"Previous primary manager ID: "
+                f"{previous_manager.id}"
+            ),
+            old_state=membership.state,
+            old_role=membership.role,
+        )
+
+        return True
+
 
     def action_start(self):
         self.ensure_one()
@@ -455,6 +840,153 @@ class ProjectWorkspace(models.Model):
                 })
 
         return True
+
+
+
+
+    def _check_membership_management_authority(self):
+        self.ensure_one()
+
+        user = self.env.user
+
+        if not user.active:
+            raise AccessError(
+                _("Your user account is inactive.")
+            )
+
+        is_owner = user.has_group(
+            "project_collaboration."
+            "group_collaboration_platform_owner"
+        )
+
+        is_company_admin = user.has_group(
+            "project_collaboration."
+            "group_collaboration_company_admin"
+        )
+
+        workspace = self.sudo().exists()
+
+        if not workspace:
+            raise AccessError(
+                _("The requested project is unavailable.")
+            )
+
+        if is_owner or is_company_admin:
+            try:
+                workspace.company_id.with_env(
+                    self.env
+                )._check_collaboration_admin()
+
+                authority = (
+                    "owner" if is_owner else "company_admin"
+                )
+
+            except AccessError:
+                # A company administrator may independently
+                # hold an active project manager membership.
+                self._check_project_manager_authority()
+                authority = "manager"
+
+        else:
+            self._check_project_manager_authority()
+            authority = "manager"
+
+        if not workspace.active:
+            raise ValidationError(
+                _("Archived projects cannot have "
+                  "their memberships modified.")
+            )
+
+        if workspace.state in (
+            "completed",
+            "cancelled",
+        ):
+            raise ValidationError(
+                _("Memberships of terminal projects "
+                  "cannot be changed through this workflow.")
+            )
+
+        if not workspace.company_id.collaboration_enabled:
+            raise ValidationError(
+                _("Project Collaboration is disabled "
+                  "for this company.")
+            )
+
+        return authority
+
+    def _validate_membership_reason(self, reason):
+        if not isinstance(reason, str):
+            raise ValidationError(
+                _("A membership change reason is required.")
+            )
+
+        reason = reason.strip()
+
+        if not reason:
+            raise ValidationError(
+                _("A membership change reason is required.")
+            )
+
+        return reason
+
+    def _get_membership_for_operation(self, user_id):
+        self.ensure_one()
+
+        if type(user_id) is not int or user_id <= 0:
+            raise ValidationError(
+                _("A valid member user is required.")
+            )
+
+        membership = self.env[
+            "project.workspace.member"
+        ].sudo().search([
+            ("workspace_id", "=", self.id),
+            ("user_id", "=", user_id),
+        ], limit=1)
+
+        if not membership:
+            raise ValidationError(
+                _("The requested project membership "
+                  "does not exist.")
+            )
+
+        return membership
+
+    def _check_manageable_membership_role(
+        self,
+        authority,
+        role,
+    ):
+        if role not in (
+            "manager",
+            "member",
+            "client",
+        ):
+            raise ValidationError(
+                _("Unsupported project membership role.")
+            )
+
+        if authority == "manager" and role == "manager":
+            raise AccessError(
+                _("Project Managers cannot grant or "
+                  "modify manager-level memberships.")
+            )
+
+    def _check_primary_manager_protection(
+        self,
+        membership,
+    ):
+        self.ensure_one()
+
+        if membership.user_id.id == self.sudo().manager_id.id:
+            raise ValidationError(
+                _("The primary project manager cannot "
+                  "be suspended, removed or demoted. "
+                  "Replace the primary manager first.")
+            )
+
+
+    
 
     def unlink(self):
         raise AccessError(

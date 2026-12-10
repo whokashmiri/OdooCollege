@@ -1,6 +1,6 @@
 {
     "name": "Project Collaboration",
-    "version": "19.0.1.3.1",
+    "version": "19.0.1.4.0",
     "summary": "Secure multi-company project management and collaboration",
     "description": """
         Project Collaboration

@@ -54,62 +54,18 @@
         <field name="model_id" ref="model_project_workspace"/>
 
         <field name="domain_force">(
-            [('id', '=', False)]
-            if not user.active
-            else []
-            if user.has_group(
-                'project_collaboration.group_collaboration_platform_owner'
-            )
-            else [
-                ('company_id', 'in', company_ids),
-                (
-                    'member_ids',
-                    'any',
-                    [
-                        ('user_id', '=', user.id),
-                        ('state', '=', 'active'),
-                        (
-                            'role',
-                            'in',
-                            ['manager', 'member']
-                            if user.has_group(
-                                'project_collaboration.group_collaboration_project_manager'
-                            )
-                            else ['member']
-                        )
-                    ]
-                )
-            ]
-            if user.has_group(
-                'project_collaboration.group_collaboration_project_member'
-            )
-            else [('id', '=', False)]
-        )</field>
-
-        <field name="perm_read" eval="True"/>
-        <field name="perm_write" eval="True"/>
-        <field name="perm_create" eval="True"/>
-        <field name="perm_unlink" eval="True"/>
-
-    </record>
-
-
-    <!-- Project Membership Access Boundary -->
-    <record id="rule_project_membership_boundary" model="ir.rule">
-
-        <field name="name">Project Membership Access Boundary</field>
-
-        <field name="model_id" ref="model_project_workspace_member"/>
-
-        <field name="domain_force">(
-            [('id', '=', False)]
-            if not user.active
-            else []
-            if user.has_group(
-                'project_collaboration.group_collaboration_platform_owner'
-            )
-            else [
-                ('company_id', 'in', company_ids),
+    [('id', '=', False)]
+    if not user.active
+    else []
+    if user.has_group(
+        'project_collaboration.group_collaboration_platform_owner'
+    )
+    else [
+        ('company_id', 'in', company_ids),
+        (
+            'member_ids',
+            'any',
+            [
                 ('user_id', '=', user.id),
                 ('state', '=', 'active'),
                 (
@@ -122,11 +78,13 @@
                     else ['member']
                 )
             ]
-            if user.has_group(
-                'project_collaboration.group_collaboration_project_member'
-            )
-            else [('id', '=', False)]
-        )</field>
+        )
+    ]
+    if user.has_group(
+        'project_collaboration.group_collaboration_project_member'
+    )
+    else [('id', '=', False)]
+)</field>
 
         <field name="perm_read" eval="True"/>
         <field name="perm_write" eval="True"/>
@@ -134,5 +92,111 @@
         <field name="perm_unlink" eval="True"/>
 
     </record>
+
+
+    <!-- Project Membership Access Boundary -->
+   
+<record id="rule_project_membership_boundary" model="ir.rule">
+
+    <field name="name">Project Membership Access Boundary</field>
+
+    <field name="model_id" ref="model_project_workspace_member"/>
+
+    <field name="domain_force">(
+        [('id', '=', False)]
+        if not user.active
+        else []
+        if user.has_group(
+            'project_collaboration.group_collaboration_platform_owner'
+        )
+        else [
+            ('company_id', 'in', company_ids),
+            '|',
+            ('user_id', '=', user.id),
+            (
+                'company_id',
+                'any',
+                [
+                    (
+                        'workspace_admin_ids',
+                        'any',
+                        [
+                            ('user_id', '=', user.id),
+                            ('active', '=', True)
+                        ]
+                    )
+                ]
+            )
+        ]
+        if user.has_group(
+            'project_collaboration.group_collaboration_company_admin'
+        )
+        else [
+            ('company_id', 'in', company_ids),
+            ('user_id', '=', user.id)
+        ]
+        if (
+            user.has_group(
+                'project_collaboration.group_collaboration_user'
+            )
+            or user.has_group(
+                'project_collaboration.group_collaboration_client'
+            )
+        )
+        else [('id', '=', False)]
+    )</field>
+
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+
+</record>
+
+
+<record id="rule_project_audit_boundary" model="ir.rule">
+
+    <field name="name">Project Audit Administration Boundary</field>
+
+    <field name="model_id" ref="model_project_workspace_audit"/>
+
+    <field name="domain_force">(
+        [('id', '=', False)]
+        if not user.active
+        else []
+        if user.has_group(
+            'project_collaboration.group_collaboration_platform_owner'
+        )
+        else [
+            ('company_id', 'in', company_ids),
+            (
+                'company_id',
+                'any',
+                [
+                    (
+                        'workspace_admin_ids',
+                        'any',
+                        [
+                            ('user_id', '=', user.id),
+                            ('active', '=', True)
+                        ]
+                    )
+                ]
+            )
+        ]
+        if user.has_group(
+            'project_collaboration.group_collaboration_company_admin'
+        )
+        else [('id', '=', False)]
+    )</field>
+
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+
+</record>
+
+
 
 </odoo>
