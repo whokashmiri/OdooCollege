@@ -1,0 +1,14 @@
+<odoo noupdate="1">
+
+    <record id="security_guard"
+            model="project.security.guard">
+
+        <field name="name">
+            Project Security Transaction Guard
+        </field>
+
+        <field name="epoch">0</field>
+
+    </record>
+
+</odoo>

@@ -174,6 +174,10 @@ class ProjectWorkspaceRegistration(models.Model):
     def create(self, vals_list):
         self.check_access("create")
 
+        self.env[
+            "project.security.guard"
+        ]._acquire
+
         allowed_fields = {
             "name",
             "company_id",

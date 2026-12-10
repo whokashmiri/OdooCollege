@@ -164,6 +164,62 @@ class ProjectWorkspaceMember(models.Model):
 
         return True
 
+
+    
+    @api.model
+    def _revoke_invalid_memberships(self, user_ids=None):
+        if not self.env.su:
+            raise AccessError(
+                _("Internal eligibility review required.")
+            )
+
+        domain = [
+            (
+                "state",
+                "in",
+                ["invited", "active"],
+            ),
+        ]
+
+        if user_ids is not None:
+            domain.append(
+                ("user_id", "in", list(user_ids))
+            )
+
+        memberships = self.with_context(
+            active_test=False,
+        ).search(domain)
+
+        revoked_count = 0
+
+        for membership in memberships:
+            try:
+                membership._check_user_eligibility(
+                    membership.workspace_id,
+                    membership.user_id,
+                    membership.role,
+                )
+
+            except ValidationError:
+                membership._apply_membership_change(
+                    values={
+                        "state": "suspended",
+                        "suspended_at": (
+                            fields.Datetime.now()
+                        ),
+                    },
+                    event="eligibility_revoked",
+                    reason=(
+                        "Membership eligibility was lost "
+                        "after an account, company or "
+                        "application role change."
+                    ),
+                )
+
+                revoked_count += 1
+
+        return revoked_count
+
     @api.constrains(
         "workspace_id",
         "user_id",
@@ -214,10 +270,10 @@ class ProjectWorkspaceMember(models.Model):
 
     def write(self, vals):
         if not self.env.su:
-            vals.setdefault(
-                "invited_at",
-                self.env.uid,
-            )
+            raise AccessError(
+                _("Use controlled membership "
+                "management operations.")
+        )
 
         protected_fields = {
             "workspace_id",

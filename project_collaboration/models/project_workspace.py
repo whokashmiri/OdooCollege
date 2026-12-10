@@ -111,6 +111,10 @@ class ProjectWorkspace(models.Model):
         readonly=True,
         copy=False,
     )
+    manager_recovery_required = fields.Boolean(
+        string="Manager Recovery Required",
+        compute="_compute_manager_recovery_required",
+    )
 
     _unique_registration = models.Constraint(
         "UNIQUE(registration_id)",
@@ -172,6 +176,7 @@ class ProjectWorkspace(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+       
         if not self.env.su:
             raise AccessError(
                 _("Create projects through the "
@@ -188,6 +193,50 @@ class ProjectWorkspace(models.Model):
             "member_ids.role",
             "member_ids.user_id",
     )
+
+
+    @api.depends(
+    "manager_id",
+    "state",
+    "member_ids.state",
+    "member_ids.role",
+    "member_ids.user_id",
+)
+    def _compute_manager_recovery_required(self):
+        Membership = self.env[
+            "project.workspace.member"
+        ].sudo()
+
+        for workspace in self:
+            workspace.manager_recovery_required = False
+
+            if workspace.state in (
+                "completed",
+                "cancelled",
+            ):
+                continue
+
+            membership = Membership.search([
+                ("workspace_id", "=", workspace.id),
+                ("user_id", "=", workspace.manager_id.id),
+                ("role", "=", "manager"),
+                ("state", "=", "active"),
+            ], limit=1)
+
+            if not membership:
+                workspace.manager_recovery_required = True
+                continue
+
+            try:
+                Membership._check_user_eligibility(
+                    workspace,
+                    membership.user_id,
+                    "manager",
+                )
+
+            except ValidationError:
+                workspace.manager_recovery_required = True
+
 
     @api.depends_context("uid","company")
     def _compute_project_permissions(self):
@@ -294,6 +343,9 @@ class ProjectWorkspace(models.Model):
         }
 
         self.check_access("write")
+        self.env[
+            "project.security.guard"
+        ]._acquire
 
         if set(vals) - allowed_fields:
             raise AccessError(
@@ -317,7 +369,9 @@ class ProjectWorkspace(models.Model):
         self.ensure_one()
 
         authority = (
-            self._check_membership_management_authority()
+            self._check_membership_management_authority(
+                lock=True,
+            )
         )
 
         reason = self._validate_membership_reason(
@@ -397,7 +451,17 @@ class ProjectWorkspace(models.Model):
 
     def _transition_state(self, target_state):
         self.ensure_one()
+
+        self.env[
+            "project.security.guard"
+        ].acquire()
         self._check_workspace_editable()
+
+        if self.manager_recovery_required:
+            raise ValidationError(
+                _("Restore an eligible primary project manager "
+                "before changing the project lifecycle.")
+            )
 
         transitions = {
             "draft": {"planning", "cancelled"},
@@ -475,7 +539,13 @@ class ProjectWorkspace(models.Model):
         self.ensure_one()
 
         authority = (
-            self._check_membership_management_authority()
+            self._check_membership_management_authority(
+                revocation=target_state in (
+                    "suspended",
+                    "removed",
+                ),
+                lock=True,
+            )
         )
 
         reason = self._validate_membership_reason(
@@ -626,7 +696,9 @@ class ProjectWorkspace(models.Model):
         self.ensure_one()
 
         authority = (
-            self._check_membership_management_authority()
+            self._check_membership_management_authority(
+                lock=True,
+            )
         )
 
         if authority not in (
@@ -699,7 +771,9 @@ class ProjectWorkspace(models.Model):
         self.ensure_one()
 
         authority = (
-            self._check_membership_management_authority()
+            self._check_membership_management_authority(
+                lock=True,
+            )
         )
 
         if authority not in (
@@ -812,6 +886,10 @@ class ProjectWorkspace(models.Model):
         for workspace in self:
             workspace._check_archive_authority()
 
+            self.env[
+                "project.security.guard"
+            ]._acquire()
+
             if workspace.state not in (
                 "completed",
                 "cancelled",
@@ -834,6 +912,9 @@ class ProjectWorkspace(models.Model):
             workspace._check_archive_authority()
 
         for workspace in self:
+            self.env[
+                "project.security.guard"
+            ]._acquire()
             workspace.sudo().registration_id \
                 ._set_lifecycle_values({
                     "active": True,
@@ -844,7 +925,11 @@ class ProjectWorkspace(models.Model):
 
 
 
-    def _check_membership_management_authority(self):
+    def _check_membership_management_authority(
+        self,
+        revocation=False,
+        lock=False,
+    ):
         self.ensure_one()
 
         user = self.env.user
@@ -853,6 +938,11 @@ class ProjectWorkspace(models.Model):
             raise AccessError(
                 _("Your user account is inactive.")
             )
+
+        if lock:
+            self.env(
+                "project.security.guard"
+            )._acquire
 
         is_owner = user.has_group(
             "project_collaboration."
@@ -891,26 +981,27 @@ class ProjectWorkspace(models.Model):
             self._check_project_manager_authority()
             authority = "manager"
 
-        if not workspace.active:
-            raise ValidationError(
-                _("Archived projects cannot have "
-                  "their memberships modified.")
-            )
+        if not revocation:
+            if not workspace.active:
+                raise ValidationError(
+                    _("Archived projects cannot have "
+                    "new membership grants.")
+                )
 
-        if workspace.state in (
-            "completed",
-            "cancelled",
-        ):
-            raise ValidationError(
-                _("Memberships of terminal projects "
-                  "cannot be changed through this workflow.")
-            )
+            if workspace.state in (
+                "completed",
+                "cancelled",
+            ):
+                raise ValidationError(
+                    _("Terminal projects cannot have "
+                    "new membership grants.")
+                )
 
-        if not workspace.company_id.collaboration_enabled:
-            raise ValidationError(
-                _("Project Collaboration is disabled "
-                  "for this company.")
-            )
+            if not workspace.company_id.collaboration_enabled:
+                raise ValidationError(
+                    _("Project Collaboration is disabled "
+                    "for this company.")
+                )
 
         return authority
 
@@ -978,12 +1069,22 @@ class ProjectWorkspace(models.Model):
     ):
         self.ensure_one()
 
-        if membership.user_id.id == self.sudo().manager_id.id:
-            raise ValidationError(
-                _("The primary project manager cannot "
-                  "be suspended, removed or demoted. "
-                  "Replace the primary manager first.")
-            )
+        workspace = self.sudo()
+
+        if membership.user_id.id != workspace.manager_id.id:
+            return
+
+        if workspace.state in (
+            "completed",
+            "cancelled",
+        ):
+            return
+
+        raise ValidationError(
+            _("The primary project manager cannot "
+            "be suspended, removed or demoted. "
+            "Replace the primary manager first.")
+        )
 
 
     

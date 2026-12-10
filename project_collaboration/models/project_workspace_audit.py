@@ -58,6 +58,7 @@ class ProjectWorkspaceAudit(models.Model):
             ("reinvited","Reinvitation"),
             ("role_changed","Role Change"),
             ("manager_replaced","Primary Manager Replacement"),
+            ("eligibility_revoked", "Eligibility Revoked")
         ],
         string="Event",
         required=True,

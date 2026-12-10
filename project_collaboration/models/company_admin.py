@@ -104,6 +104,10 @@ class ProjectWorkspaceCompanyAdmin(models.Model):
     def create(self,vals_list):
         self._check_owner_authority()
 
+        self.env[
+            "project.security.guard"
+        ]._acquire()
+
         prepared_values = []
 
         for vals in vals_list:
@@ -127,6 +131,9 @@ class ProjectWorkspaceCompanyAdmin(models.Model):
 
     def write(self, vals):
         self._check_owner_authority()
+        self.env[
+            "project.security.guard"
+        ]._acquire()
 
         protected_fields = {
             "company_id" , "user_id", "assigned_by_id", "assigned_at",
