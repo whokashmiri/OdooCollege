@@ -22,7 +22,8 @@
                 <field name="manager_id"/>
 
                 <field name="priority"
-                       widget="priority"/>
+                       widget="priority"
+                       readonly="True"/>
 
                 <field name="state"
                        widget="badge"
@@ -64,37 +65,37 @@
                             string="Plan Project"
                             type="object"
                             class="btn-primary"
-                            invisible="not can_edit_project or state != 'draft'"/>
+                            invisible="not can_edit_project or state != 'draft' or manager_recovery_required "/>
 
                     <button name="action_start"
                             string="Start Project"
                             type="object"
                             class="btn-primary"
-                            invisible="not can_edit_project or state != 'planning'"/>
+                            invisible="not can_edit_project or state != 'planning' or manager_recovery_required "/>
 
                     <button name="action_hold"
                             string="Put On Hold"
                             type="object"
-                            invisible="not can_edit_project or state != 'active'"/>
+                            invisible="not can_edit_project or state != 'active' or manager_recovery_required "/>
 
                     <button name="action_resume"
                             string="Resume Project"
                             type="object"
                             class="btn-primary"
-                            invisible="not can_edit_project or state != 'on_hold'"/>
+                            invisible="not can_edit_project or state != 'on_hold' or manager_recovery_required "/>
 
                     <button name="action_complete"
                             string="Complete Project"
                             type="object"
                             class="btn-primary"
                             confirm="Are you sure you want to complete this project?"
-                            invisible="not can_edit_project or state != 'active'"/>
+                            invisible="not can_edit_project or state != 'active' or manager_recovery_required "/>
 
                     <button name="action_cancel"
                             string="Cancel Project"
                             type="object"
                             confirm="Cancellation is a terminal project state. Continue?"
-                            invisible="not can_edit_project or state in ['completed', 'cancelled']"/>
+                            invisible="not can_edit_project or state in ['completed', 'cancelled'] or manager_recovery_required "/>
 
                     <button name="action_archive"
                             string="Archive Project"
@@ -114,6 +115,12 @@
                            statusbar_visible="draft,planning,active,on_hold,completed,cancelled"
                            readonly="True"/>
 
+                    <button name="action_manage_memberships"
+                            string="Manage Memberships"
+                            type="object"
+                            groups="project_collaboration.group_collaboration_platform_owner,project_collaboration.group_collaboration_project_manager"
+                            invisible="not can_manage_project"/>
+
                 </header>
 
                 <sheet>
@@ -126,11 +133,25 @@
 
                     <field name="can_edit_project"
                            invisible="True"/>
+                    <field name="manager_recovery_required"
+                            invisible="True"/>
 
                     <widget name="web_ribbon"
                             title="Archived"
                             bg_color="text-bg-danger"
                             invisible="active"/>
+
+                    <div class="alert alert-warning"
+                            role="alert"
+                            invisible="not manager_recovery_required">
+
+                            The primary project manager no longer
+                            has an eligible active manager membership.
+                            An authorized administrator must restore
+                            or replace the primary manager before
+                            further project lifecycle transitions.
+
+                    </div>
 
                     <div class="alert alert-info"
                          role="alert"
@@ -225,11 +246,13 @@
                             </field>
 
                             <div class="alert alert-info"
-                                 role="alert">
-                                Membership management will be
-                                introduced in Phase 04.
-                                Only authorized membership records
-                                are displayed.
+                                role="alert">
+
+                                Only authorized membership records are displayed.
+                                Authorized project managers and administrators
+                                can manage memberships through the
+                                Manage Memberships operation.
+
                             </div>
 
                         </page>
@@ -345,5 +368,10 @@
         </field>
 
     </record>
+
+
+
+
+
 
 </odoo>

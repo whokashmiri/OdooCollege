@@ -186,22 +186,23 @@ class ProjectWorkspace(models.Model):
         return super().create(vals_list)
 
     @api.depends(
-            "state",
-            "active",
-            "company_id",
-            "member_ids.state",
-            "member_ids.role",
-            "member_ids.user_id",
+        "state",
+        "active",
+        "company_id",
+        "member_ids.state",
+        "member_ids.role",
+        "member_ids.user_id",
     )
 
 
+
     @api.depends(
-    "manager_id",
-    "state",
-    "member_ids.state",
-    "member_ids.role",
-    "member_ids.user_id",
-)
+        "manager_id",
+        "state",
+        "member_ids.state",
+        "member_ids.role",
+        "member_ids.user_id",
+    )
     def _compute_manager_recovery_required(self):
         Membership = self.env[
             "project.workspace.member"
@@ -236,6 +237,37 @@ class ProjectWorkspace(models.Model):
 
             except ValidationError:
                 workspace.manager_recovery_required = True
+
+    @api.depends(
+        "state",
+        "active",
+        "company_id",
+        "company_id.collaboration_enabled",
+        "member_ids.state",
+        "member_ids.role",
+        "member_ids.user_id",
+    )
+    @api.depends_context("uid", "company")
+    def _compute_project_permissions(self):
+        for workspace in self:
+            workspace.can_manage_project = False
+            workspace.can_edit_project = False
+
+            try:
+                workspace._check_project_manager_authority()
+
+            except AccessError:
+                continue
+
+            workspace.can_manage_project = True
+
+            try:
+                workspace._check_workspace_editable()
+
+            except (AccessError, ValidationError):
+                continue
+
+            workspace.can_edit_project = True
 
 
     @api.depends_context("uid","company")
@@ -345,7 +377,7 @@ class ProjectWorkspace(models.Model):
         self.check_access("write")
         self.env[
             "project.security.guard"
-        ]._acquire
+        ]._acquire()
 
         if set(vals) - allowed_fields:
             raise AccessError(
@@ -940,9 +972,9 @@ class ProjectWorkspace(models.Model):
             )
 
         if lock:
-            self.env(
+            self.env[
                 "project.security.guard"
-            )._acquire
+            ]._acquire()
 
         is_owner = user.has_group(
             "project_collaboration."
@@ -1086,6 +1118,47 @@ class ProjectWorkspace(models.Model):
             "Replace the primary manager first.")
         )
 
+
+
+    def action_manage_memberships(self):
+        self.ensure_one()
+
+        self._check_membership_management_authority(
+            revocation=True,
+        )
+
+        workspace = self.sudo()
+
+        wizard = self.env[
+            "project.membership.management.wizard"
+        ].with_context({}).create({
+            "workspace_ref": workspace.id,
+            "project_label": (
+                f"{workspace.code} — {workspace.name}"
+            ),
+            "company_id": workspace.company_id.id,
+            "operation": "suspend"
+            if (
+                not workspace.active
+                or workspace.state in (
+                    "completed",
+                    "cancelled",
+                )
+                or not workspace.company_id.collaboration_enabled
+            )
+            else "invite",
+        })
+
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Manage Project Membership"),
+            "res_model": (
+                "project.membership.management.wizard"
+            ),
+            "res_id": wizard.id,
+            "view_mode": "form",
+            "target": "new",
+        }
 
     
 

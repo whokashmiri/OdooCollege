@@ -1,0 +1,206 @@
+<odoo>
+
+    <record id="view_project_membership_list"
+            model="ir.ui.view">
+
+        <field name="name">project.workspace.member.list</field>
+        <field name="model">project.workspace.member</field>
+
+        <field name="arch" type="xml">
+
+            <list string="Project Memberships"
+                  create="false"
+                  edit="false"
+                  delete="false"
+                  duplicate="false"
+                  import="false"
+                  decoration-muted="state == 'removed'">
+
+                <field name="workspace_id"
+                       options="{'no_open': True}"/>
+
+                <field name="company_id"/>
+
+                <field name="user_id"/>
+
+                <field name="role"/>
+
+                <field name="state"
+                       widget="badge"
+                       decoration-info="state == 'invited'"
+                       decoration-success="state == 'active'"
+                       decoration-warning="state == 'suspended'"
+                       decoration-danger="state == 'removed'"/>
+
+                <field name="invited_at"
+                       optional="hide"/>
+
+                <field name="joined_at"/>
+
+                <field name="removed_at"
+                       optional="hide"/>
+
+            </list>
+
+        </field>
+
+    </record>
+
+
+    <record id="view_project_membership_form"
+            model="ir.ui.view">
+
+        <field name="name">project.workspace.member.form</field>
+        <field name="model">project.workspace.member</field>
+
+        <field name="arch" type="xml">
+
+            <form string="Project Membership"
+                  create="false"
+                  edit="false"
+                  delete="false"
+                  duplicate="false">
+
+                <header>
+
+                    <field name="state"
+                           widget="statusbar"
+                           statusbar_visible="invited,active,suspended,removed"
+                           readonly="True"/>
+
+                </header>
+
+                <sheet>
+
+                    <group>
+
+                        <group string="Membership Information">
+
+                            <field name="workspace_id"
+                                   options="{'no_open': True}"/>
+
+                            <field name="company_id"
+                                   options="{'no_open': True}"/>
+
+                            <field name="user_id"
+                                   options="{'no_open': True}"/>
+
+                            <field name="role"/>
+
+                        </group>
+
+                        <group string="Membership History">
+
+                            <field name="invited_by_id"
+                                   options="{'no_open': True}"/>
+
+                            <field name="invited_at"/>
+
+                            <field name="joined_at"/>
+
+                            <field name="suspended_at"/>
+
+                            <field name="removed_at"/>
+
+                        </group>
+
+                    </group>
+
+                    <group string="Last Membership Change">
+
+                        <field name="change_reason"
+                               nolabel="1"/>
+
+                    </group>
+
+                    <div class="alert alert-info"
+                         role="alert">
+
+                        Membership records are historical
+                        authorization records. Use the
+                        controlled management wizard
+                        to change membership permissions.
+
+                    </div>
+
+                </sheet>
+
+            </form>
+
+        </field>
+
+    </record>
+
+
+    <record id="view_project_membership_search"
+            model="ir.ui.view">
+
+        <field name="name">project.workspace.member.search</field>
+        <field name="model">project.workspace.member</field>
+
+        <field name="arch" type="xml">
+
+            <search string="Search Project Memberships">
+
+                <field name="user_id"/>
+                <field name="company_id"/>
+
+                <separator/>
+
+                <filter name="invited_members"
+                        string="Invited"
+                        domain="[('state', '=', 'invited')]"/>
+
+                <filter name="active_members"
+                        string="Active"
+                        domain="[('state', '=', 'active')]"/>
+
+                <filter name="suspended_members"
+                        string="Suspended"
+                        domain="[('state', '=', 'suspended')]"/>
+
+                <filter name="removed_members"
+                        string="Removed"
+                        domain="[('state', '=', 'removed')]"/>
+
+                <separator/>
+
+                <filter name="manager_members"
+                        string="Managers"
+                        domain="[('role', '=', 'manager')]"/>
+
+                <group>
+
+                    <filter name="group_company"
+                            string="Company"
+                            context="{'group_by': 'company_id'}"/>
+
+                    <filter name="group_role"
+                            string="Role"
+                            context="{'group_by': 'role'}"/>
+
+                    <filter name="group_state"
+                            string="Status"
+                            context="{'group_by': 'state'}"/>
+
+                </group>
+
+            </search>
+
+        </field>
+
+    </record>
+
+
+    <record id="action_project_memberships"
+            model="ir.actions.act_window">
+
+        <field name="name">Membership Records</field>
+        <field name="res_model">project.workspace.member</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id"
+               ref="view_project_membership_search"/>
+
+    </record>
+
+</odoo>

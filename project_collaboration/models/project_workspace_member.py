@@ -38,6 +38,7 @@ class ProjectWorkspaceMember(models.Model):
     _rec_name = "user_id"
     _order = "workspace_id, user_id"
     _check_company_auto = True
+    _allow_sudo_commands = False
 
     workspace_id = fields.Many2one(
         comodel_name="project.workspace",

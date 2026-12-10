@@ -1,36 +1,39 @@
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 
 class ProjectSecurityGuard(models.Model):
-    _name= "project.security.guard"
-    _description= "Project Collaboration Security Guard"
+    _name = "project.security.guard"
+    _description = "Project Collaboration Security Guard"
 
     name = fields.Char(
         required=True,
         readonly=True,
     )
 
-    epoch= fields.Integer(
-        default = 0,
+    epoch = fields.Integer(
+        default=0,
         required=True,
         readonly=True,
     )
+
     @api.model
     def _acquire(self, required=True):
-        guard= self.env.ref(
+        guard = self.env.ref(
             "project_collaboration.security_guard",
             raise_if_not_found=False,
-
         )
 
         if not guard:
             if required:
                 raise UserError(
-                    _("Project security initialization is incomplete")
+                    _("Project security initialization "
+                      "is incomplete.")
                 )
 
             return False
+
         self.env.cr.execute(
             """
             UPDATE project_security_guard
@@ -40,12 +43,13 @@ class ProjectSecurityGuard(models.Model):
                 END
             WHERE id = %s
             """,
-            (guard.id),
+            (guard.id,),
         )
 
         if self.env.cr.rowcount != 1:
             raise UserError(
-                _("The Project security guard is unavailable")
+                _("The project security guard "
+                  "is unavailable.")
             )
 
         guard.invalidate_recordset(

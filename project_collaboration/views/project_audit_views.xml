@@ -1,0 +1,188 @@
+
+<odoo>
+
+    <record id="view_project_audit_list"
+            model="ir.ui.view">
+
+        <field name="name">project.workspace.audit.list</field>
+        <field name="model">project.workspace.audit</field>
+
+        <field name="arch" type="xml">
+
+            <list string="Membership Audit History"
+                  create="false"
+                  edit="false"
+                  delete="false"
+                  duplicate="false"
+                  import="false">
+
+                <field name="event_at"/>
+
+                <field name="workspace_id"
+                       options="{'no_open': True}"/>
+
+                <field name="company_id"/>
+
+                <field name="event"
+                       widget="badge"/>
+
+                <field name="actor_id"/>
+
+                <field name="target_user_id"/>
+
+                <field name="old_state"/>
+
+                <field name="new_state"/>
+
+                <field name="old_role"
+                       optional="hide"/>
+
+                <field name="new_role"
+                       optional="hide"/>
+
+            </list>
+
+        </field>
+
+    </record>
+
+
+    <record id="view_project_audit_form"
+            model="ir.ui.view">
+
+        <field name="name">project.workspace.audit.form</field>
+        <field name="model">project.workspace.audit</field>
+
+        <field name="arch" type="xml">
+
+            <form string="Project Audit Event"
+                  create="false"
+                  edit="false"
+                  delete="false"
+                  duplicate="false">
+
+                <sheet>
+
+                    <group>
+
+                        <group string="Event Information">
+
+                            <field name="event"/>
+
+                            <field name="event_at"/>
+
+                            <field name="workspace_id"
+                                   options="{'no_open': True}"/>
+
+                            <field name="company_id"
+                                   options="{'no_open': True}"/>
+
+                        </group>
+
+                        <group string="Participants">
+
+                            <field name="actor_id"
+                                   options="{'no_open': True}"/>
+
+                            <field name="target_user_id"
+                                   options="{'no_open': True}"/>
+
+                        </group>
+
+                    </group>
+
+                    <group string="Membership Changes">
+
+                        <group>
+
+                            <field name="old_state"/>
+
+                            <field name="old_role"/>
+
+                        </group>
+
+                        <group>
+
+                            <field name="new_state"/>
+
+                            <field name="new_role"/>
+
+                        </group>
+
+                    </group>
+
+                    <group string="Reason">
+
+                        <field name="reason"
+                               nolabel="1"/>
+
+                    </group>
+
+                    <div class="alert alert-info"
+                         role="alert">
+
+                        This is an append-only
+                        project security audit record.
+
+                    </div>
+
+                </sheet>
+
+            </form>
+
+        </field>
+
+    </record>
+
+
+    <record id="view_project_audit_search"
+            model="ir.ui.view">
+
+        <field name="name">project.workspace.audit.search</field>
+        <field name="model">project.workspace.audit</field>
+
+        <field name="arch" type="xml">
+
+            <search string="Search Audit History">
+
+                <field name="company_id"/>
+                <field name="actor_id"/>
+                <field name="target_user_id"/>
+                <field name="event"/>
+
+                <group>
+
+                    <filter name="group_event"
+                            string="Event"
+                            context="{'group_by': 'event'}"/>
+
+                    <filter name="group_company"
+                            string="Company"
+                            context="{'group_by': 'company_id'}"/>
+
+                    <filter name="group_actor"
+                            string="Performed By"
+                            context="{'group_by': 'actor_id'}"/>
+
+                </group>
+
+            </search>
+
+        </field>
+
+    </record>
+
+
+    <record id="action_project_audit_history"
+            model="ir.actions.act_window">
+
+        <field name="name">Membership Audit History</field>
+        <field name="res_model">project.workspace.audit</field>
+        <field name="view_mode">list,form</field>
+
+        <field name="search_view_id"
+               ref="view_project_audit_search"/>
+
+    </record>
+
+</odoo>

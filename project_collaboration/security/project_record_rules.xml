@@ -57,4 +57,22 @@
         <field name="perm_unlink" eval="True"/>
     </record>
 
+
+    <record id="rule_membership_management_wizard_owner"
+        model="ir.rule">
+
+    <field name="name">Membership Management Wizard Ownership</field>
+    <field name="model_id" ref="model_project_membership_management_wizard"/>
+
+    <field name="domain_force">
+        [('create_uid', '=', user.id)]
+    </field>
+
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+
+</record>
+
 </odoo>

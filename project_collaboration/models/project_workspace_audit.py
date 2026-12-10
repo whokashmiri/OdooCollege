@@ -5,8 +5,9 @@ from odoo.exceptions import AccessError
 class ProjectWorkspaceAudit(models.Model):
     _name="project.workspace.audit"
     _description = "Project Workspace Audit History"
-    _order = "event_at desc, if desc"
+    _order = "event_at desc, id desc"
     _check_company_auto = True
+    _allow_sudo_commands = False
 
     workspace_id = fields.Many2one(
         comodel_name="project.workspace",
@@ -40,7 +41,7 @@ class ProjectWorkspaceAudit(models.Model):
         ondelete="restrict",
     )
 
-    target_user_ud = fields.Many2one(
+    target_user_id = fields.Many2one(
         comodel_name="res.users",
         string="Affected User",
         required=True,

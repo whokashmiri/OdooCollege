@@ -1,5 +1,5 @@
 
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
 
@@ -26,6 +26,7 @@ class ProjectMembershipManagementWizard(models.TransientModel):
 
     roster = fields.Text(
         string="Current Membership Roster",
+        compute="_compute_roster",
         readonly=True,
     )
 
@@ -47,7 +48,6 @@ class ProjectMembershipManagementWizard(models.TransientModel):
     user_id = fields.Many2one(
         comodel_name="res.users",
         string="Target User",
-        required=True,
     )
 
     role = fields.Selection(
@@ -62,7 +62,6 @@ class ProjectMembershipManagementWizard(models.TransientModel):
 
     reason = fields.Text(
         string="Reason",
-        required=True,
     )
 
     def action_apply(self):
@@ -127,3 +126,49 @@ class ProjectMembershipManagementWizard(models.TransientModel):
         return {
             "type": "ir.actions.act_window_close",
         }
+
+
+    @api.depends("workspace_ref")
+    @api.depends_context("uid", "company")
+    def _compute_roster(self):
+        for wizard in self:
+            wizard.roster = False
+
+            if not wizard.workspace_ref:
+                continue
+
+            workspace = self.env[
+                "project.workspace"
+            ].browse(wizard.workspace_ref)
+
+            try:
+                workspace._check_membership_management_authority(
+                    revocation=True,
+                )
+
+            except (AccessError, ValidationError):
+                wizard.roster = _(
+                    "Membership roster is no longer available."
+                )
+
+                continue
+
+            memberships = self.env[
+                "project.workspace.member"
+            ].sudo().search([
+                ("workspace_id", "=", workspace.id),
+            ], order="user_id, id")
+
+            lines = [
+                "User | Role | Status",
+                "-" * 45,
+            ]
+
+            for membership in memberships:
+                lines.append(
+                    f"{membership.user_id.name} | "
+                    f"{membership.role} | "
+                    f"{membership.state}"
+                )
+
+            wizard.roster = "\n".join(lines)

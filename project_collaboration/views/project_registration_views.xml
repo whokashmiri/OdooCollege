@@ -65,6 +65,12 @@
                            statusbar_visible="draft,planning,active,on_hold,completed,cancelled"
                            readonly="True"/>
 
+                    <button name="action_manage_memberships"
+                            string="Manage Memberships"
+                            type="object"
+                            groups="project_collaboration.group_collaboration_platform_owner,project_collaboration.group_collaboration_company_admin"
+                            invisible="not id"/>
+
                 </header>
 
                 <sheet>

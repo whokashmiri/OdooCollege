@@ -322,6 +322,9 @@ class ProjectWorkspaceRegistration(models.Model):
 
     def write(self, vals):
         self.check_access("write")
+        self.env[
+            "project.security.guard"
+        ]._acquire()
 
         if set(vals) - {"name"}:
             raise AccessError(
@@ -430,6 +433,34 @@ class ProjectWorkspaceRegistration(models.Model):
             )
 
         return super().write(values)
+
+
+
+
+    def action_manage_memberships(self):
+        self.ensure_one()
+        self.check_access("read")
+
+        self.company_id._check_collaboration_admin()
+
+        workspace = self.env[
+            "project.workspace"
+        ].sudo().with_context(
+            active_test=False,
+        ).search([
+            ("registration_id", "=", self.id),
+        ], limit=1)
+
+        if not workspace:
+            raise ValidationError(
+                _("The associated project workspace "
+                  "does not exist.")
+            )
+
+        return workspace.with_env(
+            self.env
+        ).action_manage_memberships()
+
 
     def unlink(self):
         raise AccessError(
