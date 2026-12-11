@@ -26,4 +26,22 @@
         groups="group_collaboration_platform_owner,group_collaboration_project_member"
     />
 
+    <menuitem
+    id="menu_project_task_items"
+    name="Project Tasks"
+    parent="menu_project_workspaces_root"
+    action="action_project_task_items"
+    sequence="20"
+    groups="group_collaboration_platform_owner,group_collaboration_project_member"
+/>
+
+<menuitem
+    id="menu_project_task_tags"
+    name="Task Tags"
+    parent="menu_project_workspaces_root"
+    action="action_project_task_tags"
+    sequence="30"
+    groups="group_collaboration_platform_owner,group_collaboration_project_manager"
+/>
+
 </odoo>

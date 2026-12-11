@@ -6,3 +6,5 @@ from . import project_workspace_member
 from . import project_workspace_audit
 from . import project_security_guard
 from . import identity_security
+from . import project_task_tag
+from . import project_task_item

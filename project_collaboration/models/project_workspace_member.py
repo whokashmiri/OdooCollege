@@ -269,12 +269,13 @@ class ProjectWorkspaceMember(models.Model):
 
         return super().create(prepared)
 
+    
     def write(self, vals):
         if not self.env.su:
             raise AccessError(
                 _("Use controlled membership "
-                "management operations.")
-        )
+                  "management operations.")
+            )
 
         protected_fields = {
             "workspace_id",
@@ -288,7 +289,37 @@ class ProjectWorkspaceMember(models.Model):
                   "ownership cannot be changed.")
             )
 
-        return super().write(vals)
+        assignment_review_required = bool(
+            {"state", "role"}.intersection(vals)
+        )
+
+        if assignment_review_required:
+            self.env[
+                "project.security.guard"
+            ]._acquire()
+
+        result = super().write(vals)
+
+        if assignment_review_required:
+            Task = self.env[
+                "project.task.item"
+            ].sudo()
+
+            for membership in self:
+                if (
+                    membership.state != "active"
+                    or membership.role not in (
+                        "manager",
+                        "member",
+                    )
+                ):
+                    Task._revoke_assignment(
+                        workspace_id=membership.workspace_id.id,
+                        user_id=membership.user_id.id,
+                    )
+
+        return result
+
 
     def unlink(self):
         raise AccessError(

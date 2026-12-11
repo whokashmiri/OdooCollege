@@ -120,6 +120,10 @@
                             type="object"
                             groups="project_collaboration.group_collaboration_platform_owner,project_collaboration.group_collaboration_project_manager"
                             invisible="not can_manage_project"/>
+                    <button name="action_open_tasks"
+                            string="Project Tasks"
+                            type="object"
+                            invisible="not id"/>
 
                 </header>
 

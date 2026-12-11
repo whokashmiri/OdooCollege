@@ -176,7 +176,7 @@ class ProjectWorkspaceRegistration(models.Model):
 
         self.env[
             "project.security.guard"
-        ]._acquire
+        ]._acquire()
 
         allowed_fields = {
             "name",

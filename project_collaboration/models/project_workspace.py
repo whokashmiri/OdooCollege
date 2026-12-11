@@ -116,6 +116,14 @@ class ProjectWorkspace(models.Model):
         compute="_compute_manager_recovery_required",
     )
 
+    task_ids = fields.One2many(
+    comodel_name="project.task.item",
+    inverse_name="workspace_id",
+    string="Project Tasks",
+    readonly=True,
+    copy=False,
+)
+
     _unique_registration = models.Constraint(
         "UNIQUE(registration_id)",
         "A registration can have only one project workspace.",
@@ -203,6 +211,9 @@ class ProjectWorkspace(models.Model):
         "member_ids.role",
         "member_ids.user_id",
     )
+
+
+
     def _compute_manager_recovery_required(self):
         Membership = self.env[
             "project.workspace.member"
@@ -486,7 +497,7 @@ class ProjectWorkspace(models.Model):
 
         self.env[
             "project.security.guard"
-        ].acquire()
+        ]._acquire()
         self._check_workspace_editable()
 
         if self.manager_recovery_required:
@@ -537,7 +548,26 @@ class ProjectWorkspace(models.Model):
                       "must have active membership.")
                 )
 
+        
+
         if target_state == "completed":
+
+            unfinished_tasks = self.env[
+                "project.task.item"
+            ].sudo().search_count([
+                ("workspace_id", "=", self.id),
+                (
+                    "state",
+                    "not in",
+                    ["completed", "cancelled"],
+                ),
+            ])
+
+            if unfinished_tasks:
+                raise ValidationError(
+                    _("Complete or cancel all unfinished tasks "
+                    "before completing the project.")
+                )
             completion_date = fields.Date.context_today(self)
 
             if (
@@ -560,6 +590,62 @@ class ProjectWorkspace(models.Model):
         return True
 
 
+
+    def _check_task_project_open(self):
+        self.ensure_one()
+
+        self.check_access("read")
+
+        if not self.env.user.active:
+            raise AccessError(
+                _("Your user account is inactive.")
+            )
+
+        workspace = self.sudo()
+
+        if not workspace.active:
+            raise ValidationError(
+                _("Tasks in archived projects "
+                  "cannot be modified.")
+            )
+
+        if workspace.state in (
+            "completed",
+            "cancelled",
+        ):
+            raise ValidationError(
+                _("Tasks in completed or cancelled "
+                  "projects cannot be modified.")
+            )
+
+        if (
+            not workspace.company_id.active
+            or not workspace.company_id.collaboration_enabled
+        ):
+            raise ValidationError(
+                _("Task management is unavailable "
+                  "for this company.")
+            )
+
+        return True
+
+    def action_open_tasks(self):
+        self.ensure_one()
+        self.check_access("read")
+
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Project Tasks"),
+            "res_model": "project.task.item",
+            "view_mode": "list,form",
+            "domain": [
+                ("workspace_id", "=", self.id),
+            ],
+            "context": {
+                "default_workspace_id": self.id,
+            },
+            "target": "current",
+        }
 
 
     def _transition_membership(

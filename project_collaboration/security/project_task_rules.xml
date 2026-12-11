@@ -1,0 +1,112 @@
+<odoo>
+
+    <record id="rule_project_task_access_boundary"
+            model="ir.rule">
+
+        <field name="name">Project Task Access Boundary</field>
+
+        <field name="model_id"
+               ref="model_project_task_item"/>
+
+        <field name="domain_force">(
+            [('id', '=', False)]
+            if not user.active
+            else []
+            if user.has_group(
+                'project_collaboration.group_collaboration_platform_owner'
+            )
+            else [
+                ('company_id', 'in', company_ids),
+                (
+                    'workspace_id',
+                    'any',
+                    [
+                        (
+                            'member_ids',
+                            'any',
+                            [
+                                ('user_id', '=', user.id),
+                                ('state', '=', 'active'),
+                                (
+                                    'role',
+                                    'in',
+                                    ['manager', 'member']
+                                    if user.has_group(
+                                        'project_collaboration.group_collaboration_project_manager'
+                                    )
+                                    else ['member']
+                                )
+                            ]
+                        )
+                    ]
+                )
+            ]
+            if user.has_group(
+                'project_collaboration.group_collaboration_project_member'
+            )
+            else [('id', '=', False)]
+        )</field>
+
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+
+    </record>
+
+
+    <record id="rule_project_task_tag_access_boundary"
+            model="ir.rule">
+
+        <field name="name">Project Task Tag Access Boundary</field>
+
+        <field name="model_id"
+               ref="model_project_task_tag"/>
+
+        <field name="domain_force">(
+            [('id', '=', False)]
+            if not user.active
+            else []
+            if user.has_group(
+                'project_collaboration.group_collaboration_platform_owner'
+            )
+            else [
+                ('company_id', 'in', company_ids),
+                (
+                    'workspace_id',
+                    'any',
+                    [
+                        (
+                            'member_ids',
+                            'any',
+                            [
+                                ('user_id', '=', user.id),
+                                ('state', '=', 'active'),
+                                (
+                                    'role',
+                                    'in',
+                                    ['manager', 'member']
+                                    if user.has_group(
+                                        'project_collaboration.group_collaboration_project_manager'
+                                    )
+                                    else ['member']
+                                )
+                            ]
+                        )
+                    ]
+                )
+            ]
+            if user.has_group(
+                'project_collaboration.group_collaboration_project_member'
+            )
+            else [('id', '=', False)]
+        )</field>
+
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+
+    </record>
+
+</odoo>

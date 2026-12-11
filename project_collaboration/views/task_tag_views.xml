@@ -1,0 +1,75 @@
+<odoo>
+
+    <record id="view_project_task_tag_list"
+            model="ir.ui.view">
+
+        <field name="name">project.task.tag.list</field>
+        <field name="model">project.task.tag</field>
+
+        <field name="arch" type="xml">
+
+            <list string="Task Tags"
+                  delete="false"
+                  duplicate="false"
+                  import="false">
+
+                <field name="name"/>
+                <field name="workspace_id"/>
+                <field name="company_id"/>
+                <field name="color" optional="hide"/>
+
+            </list>
+
+        </field>
+
+    </record>
+
+
+    <record id="view_project_task_tag_form"
+            model="ir.ui.view">
+
+        <field name="name">project.task.tag.form</field>
+        <field name="model">project.task.tag</field>
+
+        <field name="arch" type="xml">
+
+            <form string="Task Tag"
+                  delete="false"
+                  duplicate="false">
+
+                <sheet>
+
+                    <group>
+
+                        <field name="name"/>
+
+                        <field name="workspace_id"
+                               readonly="id"
+                               options="{'no_create': True, 'no_open': True}"/>
+
+                        <field name="company_id"
+                               readonly="True"/>
+
+                        <field name="color"/>
+
+                    </group>
+
+                </sheet>
+
+            </form>
+
+        </field>
+
+    </record>
+
+
+    <record id="action_project_task_tags"
+            model="ir.actions.act_window">
+
+        <field name="name">Task Tags</field>
+        <field name="res_model">project.task.tag</field>
+        <field name="view_mode">list,form</field>
+
+    </record>
+
+</odoo>
