@@ -72,6 +72,8 @@ class ProjectTaskItem(models.Model):
     _rec_name = "name"
     _check_company_auto = True
     _allow_sudo_commands = False
+    _parent_name = "parent_task_id"
+    _parent_store = True
 
     name = fields.Char(
         string="Task Name",
@@ -101,6 +103,47 @@ class ProjectTaskItem(models.Model):
         store=True,
         readonly=True,
         index=True,
+    )
+
+    parent_task_id = fields.Many2one(
+        comodel_name="project.task.item",
+        string="Parent Task",
+        index = True,
+        ondelete = "restrict",
+        check_company=True,
+        copy=False,
+    )
+    child_task_ids = fields.One2many(
+        comodel_name="project.task.item",
+        inverse_name="parent_task_id",
+        string="Subtasks",
+        readonly=True,
+        copy= False,
+    )
+
+    parent_path=fields.Char(
+        index= True,
+        readonly=True,
+        copy=False,
+    )
+
+
+    hierarchy_depth = fields.Integer(
+        string="Hierarchy Level",
+        compute="_compute_hierarchy_depth",
+        store=True,
+        recursive=True,
+    )
+
+    child_task_count = fields.Integer(
+        string="Direct Subtasks",
+        compute="_compute_child_task_count",
+    )
+
+    is_leaf_task = fields.Boolean(
+        string="Leaf Task",
+        compute="_compute_child_task_count",
+        store=True,
     )
 
     description = fields.Text(
@@ -202,11 +245,33 @@ class ProjectTaskItem(models.Model):
         check_company=True,
     )
 
-    progress = fields.Float(
-        string="Progress (%)",
+
+    manual_progress = fields.Float(
+        string="Manual Progress (%)",
         default=0.0,
         copy=False,
     )
+
+    leaf_progress_total = fields.Float(
+        compute="_compute_hierarchy_progress",
+        store=True,
+        recursive=True,
+    )
+
+    eligible_leaf_count = fields.Integer(
+        compute="_compute_hierarchy_progress",
+        store=True,
+        recursive=True,
+    )
+
+    progress = fields.Float(
+        string="Progress (%)",
+        compute="_compute_hierarchy_progress",
+        store=True,
+        recursive=True,
+        readonly=True,
+    )
+
 
     is_overdue = fields.Boolean(
         string="Overdue",
@@ -332,6 +397,7 @@ class ProjectTaskItem(models.Model):
 
             try:
                 task.workspace_id._check_task_project_open()
+                task._check_open_ancestors()
 
                 if not task.id:
                     task.workspace_id._check_project_manager_authority()
@@ -387,10 +453,11 @@ class ProjectTaskItem(models.Model):
                       "actual start.")
                 )
 
+
     @api.constrains(
         "estimated_hours",
         "actual_hours",
-        "progress",
+        "manual_progress",
         "state",
     )
     def _check_task_numbers(self):
@@ -398,24 +465,24 @@ class ProjectTaskItem(models.Model):
             for value in (
                 task.estimated_hours,
                 task.actual_hours,
-                task.progress,
+                task.manual_progress,
             ):
                 if not math.isfinite(value) or value < 0:
                     raise ValidationError(
-                        _("Hours and progress must be "
-                          "finite, non-negative numbers.")
+                        _("Hours and manual progress must "
+                          "be finite, non-negative numbers.")
                     )
 
             if task.state == "completed":
-                if task.progress != 100:
+                if task.manual_progress != 100.0:
                     raise ValidationError(
                         _("Completed tasks must have "
-                          "100 percent progress.")
+                          "100 percent manual progress.")
                     )
 
-            elif task.progress >= 100:
+            elif task.manual_progress >= 100.0:
                 raise ValidationError(
-                    _("Unfinished tasks must have "
+                    _("Unfinished tasks must have manual "
                       "progress below 100 percent.")
                 )
 
@@ -707,6 +774,20 @@ class ProjectTaskItem(models.Model):
             workspace._check_project_manager_authority()
             workspace._check_task_project_open()
 
+            parent = self._get_validated_parent(
+                workspace,
+                values.get("parent_task_id", False),
+            )
+
+            self._check_new_task_depth(
+                workspace,
+                parent,
+            )
+
+            values["parent_task_id"] = (
+                parent.id if parent else False
+            )
+
             assignee_ids = (
                 self._resolve_relation_commands(
                     values.get("assigned_user_ids", []),
@@ -749,7 +830,7 @@ class ProjectTaskItem(models.Model):
                     Command.set(tag_ids),
                 ],
                 "state": "new",
-                "progress": 0.0,
+                "manual_progress": 0.0,
                 "actual_hours": 0.0,
                 "actual_start": False,
                 "actual_end": False,
@@ -802,17 +883,20 @@ class ProjectTaskItem(models.Model):
             "priority",
             "tag_ids",
             "progress",
+            "parent_task_id",
         }
 
         member_fields = {
             "actual_hours",
             "progress",
+            "manual_progress"
         }
 
         for task in self:
             authority = task._get_task_authority()
 
             task.workspace_id._check_task_project_open()
+            task._check_open_ancestors()
 
             if task.state in (
                 "completed",
@@ -845,6 +929,56 @@ class ProjectTaskItem(models.Model):
                 )
 
             values = dict(vals)
+
+
+            if "progress" in values:
+                if "manual_progress" in values:
+                    raise ValidationError(
+                        _("Supply only one manual "
+                          "progress value.")
+                    )
+
+                values["manual_progress"] = (
+                    values.pop("progress")
+                )
+
+            if "manual_progress" in values:
+                if task.child_task_ids:
+                    raise ValidationError(
+                        _("Parent task progress is "
+                          "calculated from subtasks "
+                          "and cannot be edited directly.")
+                    )
+
+                proposed_progress = (
+                    values["manual_progress"]
+                )
+
+                if (
+                    type(proposed_progress)
+                    not in (int, float)
+                    or not math.isfinite(proposed_progress)
+                    or proposed_progress < 0
+                    or proposed_progress >= 100
+                ):
+                    raise ValidationError(
+                        _("Manual progress must be "
+                          "between 0 and less than 100.")
+                    )
+
+
+            if "parent_task_id" in values:
+                parent = task._get_validated_parent(
+                task.workspace_id,
+                values["parent_task_id"],
+                moving_task=task,
+            )
+
+            task._check_subtree_move(parent)
+
+            values["parent_task_id"] = (
+                parent.id if parent else False
+            )
 
             if "name" in values:
                 name = values["name"]
@@ -913,6 +1047,81 @@ class ProjectTaskItem(models.Model):
 
 
 
+
+
+    def action_open_subtasks(self):
+        self.ensure_one()
+        self.check_access("read")
+
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Subtasks"),
+            "res_model": "project.task.item",
+            "view_mode": "list,form",
+            "domain": [
+                ("workspace_id", "=", self.workspace_id.id),
+                ("parent_task_id", "=", self.id),
+            ],
+            "context": {
+                "default_workspace_id": self.workspace_id.id,
+                "default_parent_task_id": self.id,
+            },
+            "target": "current",
+        }
+
+    def action_open_parent_task(self):
+        self.ensure_one()
+        self.check_access("read")
+
+        parent = self.parent_task_id
+
+        if not parent:
+            raise ValidationError(
+                _("This task has no parent task.")
+            )
+
+        parent.check_access("read")
+
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Parent Task"),
+            "res_model": "project.task.item",
+            "res_id": parent.id,
+            "view_mode": "form",
+            "target": "current",
+        }
+
+
+
+    def _check_descendants_terminal(self):
+        self.ensure_one()
+        self.check_access("read")
+
+        unfinished_count = self.sudo().search_count([
+            ("workspace_id", "=", self.workspace_id.id),
+            ("id", "child_of", self.id),
+            ("id", "!=", self.id),
+            (
+                "state",
+                "not in",
+                ["completed", "cancelled"],
+            ),
+        ])
+
+        if unfinished_count:
+            raise ValidationError(
+                _(
+                    "This task has %(count)s unfinished "
+                    "descendant task(s). Complete or cancel "
+                    "them before closing the parent task."
+                ) % {
+                    "count": unfinished_count,
+                }
+            )
+
+
+
+
     def action_transition(self, target_state):
         self.ensure_one()
         self.check_access("write")
@@ -924,6 +1133,7 @@ class ProjectTaskItem(models.Model):
         authority = self._get_task_authority()
 
         self.workspace_id._check_task_project_open()
+        self._check_open_ancestors()
 
         if not isinstance(target_state, str):
             raise ValidationError(
@@ -959,6 +1169,9 @@ class ProjectTaskItem(models.Model):
                       "requires project manager authority.")
                 )
 
+        if target_state in ("completed", "cancelled"):
+            self._check_descendants_terminal()
+
         values = {
             "state": target_state,
         }
@@ -990,7 +1203,7 @@ class ProjectTaskItem(models.Model):
             values.update({
                 "actual_end": now,
                 "last_completed_at": now,
-                "progress": 100.0,
+                "manual_progress": 100.0,
             })
 
         elif (
@@ -999,7 +1212,7 @@ class ProjectTaskItem(models.Model):
         ):
             values.update({
                 "actual_end": False,
-                "progress": 0.0,
+                "manual_progress": 0.0,
             })
 
         super(
@@ -1109,3 +1322,303 @@ class ProjectTaskItem(models.Model):
             })
 
         return len(tasks)
+
+
+
+    @api.depends(
+        "parent_task_id",
+        "parent_task_id.hierarchy_depth",
+    )
+    def _compute_hierarchy_depth(self):
+        for task in self:
+            if task.parent_task_id:
+                task.hierarchy_depth = (
+                    task.parent_task_id.hierarchy_depth + 1
+                )
+            else:
+                task.hierarchy_depth = 1
+
+    @api.depends("child_task_ids")
+    def _compute_child_task_count(self):
+        for task in self:
+            task.child_task_count = len(task.child_task_ids)
+
+    @api.depends("child_task_ids")
+    def _compute_is_leaf_task(self):
+        for task in self:
+            task.is_leaf_task = not bool(task.child_task_ids)
+
+
+    @api.model
+    def _get_validated_parent(
+        self,
+        workspace,
+        parent_id,
+        moving_task=None,
+    ):
+        if parent_id is False or parent_id is None:
+            return self.browse([])
+
+        if type(parent_id) is not int or parent_id <= 0:
+            raise ValidationError(
+                _("A valid parent task is required.")
+            )
+
+        parent = self.browse(parent_id).exists()
+
+        if not parent:
+            raise ValidationError(
+                _("The requested parent task is unavailable.")
+            )
+
+        parent.check_access("read")
+
+        if parent.workspace_id != workspace:
+            raise ValidationError(
+                _("Parent and child tasks must belong "
+                  "to the same project.")
+            )
+
+        if parent.company_id != workspace.company_id:
+            raise ValidationError(
+                _("Parent and child tasks must belong "
+                  "to the same company.")
+            )
+
+        current = parent
+        visited = set()
+
+        while current:
+            if current.id in visited:
+                raise ValidationError(
+                    _("A circular task relationship exists.")
+                )
+
+            if moving_task and current.id == moving_task.id:
+                raise ValidationError(
+                    _("A task cannot become its own ancestor.")
+                )
+
+            visited.add(current.id)
+
+            if current.workspace_id != workspace:
+                raise ValidationError(
+                    _("Invalid cross-project hierarchy.")
+                )
+
+            if current.state in (
+                "completed",
+                "cancelled",
+            ):
+                raise ValidationError(
+                    _("Tasks cannot be placed below "
+                      "completed or cancelled ancestors.")
+                )
+
+            current = current.parent_task_id
+
+        return parent
+
+    def _check_open_ancestors(self):
+        for task in self:
+            ancestor = task.parent_task_id
+            visited = set()
+
+            while ancestor:
+                if ancestor.id in visited:
+                    raise ValidationError(
+                        _("A circular task relationship exists.")
+                    )
+
+                visited.add(ancestor.id)
+
+                if ancestor.state in (
+                    "completed",
+                    "cancelled",
+                ):
+                    raise ValidationError(
+                        _("Tasks below completed or cancelled "
+                          "ancestors cannot be modified.")
+                    )
+
+                ancestor = ancestor.parent_task_id
+
+    @api.model
+    def _check_new_task_depth(
+        self,
+        workspace,
+        parent,
+    ):
+        proposed_depth = (
+            parent.hierarchy_depth + 1
+            if parent
+            else 1
+        )
+
+        maximum_depth = (
+            workspace.company_id.sudo()
+            .workspace_max_task_depth
+        )
+
+        if proposed_depth > maximum_depth:
+            raise ValidationError(
+                _(
+                    "The proposed task level %(depth)s "
+                    "exceeds the company maximum "
+                    "of %(maximum)s levels."
+                ) % {
+                    "depth": proposed_depth,
+                    "maximum": maximum_depth,
+                }
+            )
+
+    def _check_subtree_move(self, parent):
+        self.ensure_one()
+        self.check_access("write")
+
+        self._check_open_ancestors()
+
+        descendants = self.sudo().search([
+            ("workspace_id", "=", self.workspace_id.id),
+            ("id", "child_of", self.id),
+        ])
+
+        subtree_height = max(
+            (
+                task.hierarchy_depth
+                - self.hierarchy_depth
+                + 1
+                for task in descendants
+            ),
+            default=1,
+        )
+
+        proposed_depth = (
+            parent.hierarchy_depth + 1
+            if parent
+            else 1
+        )
+
+        deepest_level = (
+            proposed_depth
+            + subtree_height
+            - 1
+        )
+
+        maximum_depth = (
+            self.workspace_id.company_id.sudo()
+            .workspace_max_task_depth
+        )
+
+        if deepest_level > maximum_depth:
+            raise ValidationError(
+                _(
+                    "Moving this task would place its "
+                    "deepest descendant at level %(depth)s. "
+                    "The company maximum is %(maximum)s."
+                ) % {
+                    "depth": deepest_level,
+                    "maximum": maximum_depth,
+                }
+            )
+
+    @api.constrains(
+        "parent_task_id",
+        "workspace_id",
+    )
+    def _check_hierarchy_consistency(self):
+        for task in self:
+            current = task.parent_task_id
+            visited = {task.id}
+            depth = 1
+
+            while current:
+                if current.id in visited:
+                    raise ValidationError(
+                        _("Circular task relationships "
+                          "are prohibited.")
+                    )
+
+                if current.workspace_id != task.workspace_id:
+                    raise ValidationError(
+                        _("All ancestors must belong "
+                          "to the same project.")
+                    )
+
+                if current.company_id != task.company_id:
+                    raise ValidationError(
+                        _("All ancestors must belong "
+                          "to the same company.")
+                    )
+
+                visited.add(current.id)
+                depth += 1
+                current = current.parent_task_id
+
+            maximum_depth = (
+                task.workspace_id.company_id.sudo()
+                .workspace_max_task_depth
+            )
+
+            if depth > maximum_depth:
+                raise ValidationError(
+                    _("The maximum task hierarchy "
+                      "depth has been exceeded.")
+                )
+
+
+
+
+    @api.depends(
+        "manual_progress",
+        "state",
+        "child_task_ids",
+        "child_task_ids.leaf_progress_total",
+        "child_task_ids.eligible_leaf_count",
+    )
+    def _compute_hierarchy_progress(self):
+        for task in self:
+            children = task.child_task_ids
+
+            if not children:
+                if task.state == "cancelled":
+                    task.leaf_progress_total = 0.0
+                    task.eligible_leaf_count = 0
+
+                else:
+                    value = (
+                        100.0
+                        if task.state == "completed"
+                        else task.manual_progress
+                    )
+
+                    task.leaf_progress_total = value
+                    task.eligible_leaf_count = 1
+
+                task.progress = (
+                    100.0
+                    if task.state == "completed"
+                    else task.manual_progress
+                )
+
+                continue
+
+            total = sum(
+                children.mapped("leaf_progress_total")
+            )
+
+            count = sum(
+                children.mapped("eligible_leaf_count")
+            )
+
+            task.leaf_progress_total = total
+            task.eligible_leaf_count = count
+
+            if count:
+                task.progress = total / count
+
+            elif task.state == "completed":
+                task.progress = 100.0
+
+            else:
+                task.progress = 0.0

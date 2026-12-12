@@ -50,6 +50,13 @@ class ProjectWorkspace(models.Model):
         index=True,
     )
 
+    progress = fields.Float(
+        string="Project Progress (%)",
+        compute="_compute_project_progress",
+        store=True,
+        readonly=True,
+    )
+
     can_manage_project = fields.Boolean(
     string="Can Manage Project",
     compute="_compute_project_permissions",
@@ -1245,6 +1252,35 @@ class ProjectWorkspace(models.Model):
             "view_mode": "form",
             "target": "new",
         }
+
+
+
+    @api.depends(
+        "task_ids",
+        "task_ids.parent_task_id",
+        "task_ids.leaf_progress_total",
+        "task_ids.eligible_leaf_count",
+    )
+    def _compute_project_progress(self):
+        for workspace in self:
+            roots = workspace.task_ids.filtered(
+                lambda task: not task.parent_task_id
+            )
+
+            total = sum(
+                roots.mapped("leaf_progress_total")
+            )
+
+            count = sum(
+                roots.mapped("eligible_leaf_count")
+            )
+
+            workspace.progress = (
+                total / count
+                if count
+                else 0.0
+            )
+
 
     
 

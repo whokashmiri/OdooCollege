@@ -1,5 +1,6 @@
 
 from odoo import api, models
+from odoo.exceptions import ValidationError
 
 
 class ResUsers(models.Model):
@@ -100,11 +101,13 @@ class ResGroups(models.Model):
 class ResCompanySecurity(models.Model):
     _inherit = "res.company"
 
+
     def write(self, vals):
         watched_fields = {
             "user_ids",
             "active",
             "collaboration_enabled",
+            "workspace_max_task_depth",
         }
 
         relevant = bool(
@@ -119,6 +122,38 @@ class ResCompanySecurity(models.Model):
             ]._acquire(required=False)
 
         result = super().write(vals)
+
+        if (
+            guard_acquired
+            and "workspace_max_task_depth" in vals
+        ):
+            Task = self.env[
+                "project.task.item"
+            ].sudo().with_context(
+                active_test=False,
+            )
+
+            for company in self:
+                maximum = (
+                    company.sudo().workspace_max_task_depth
+                )
+
+                invalid_task = Task.search([
+                    ("company_id", "=", company.id),
+                    ("hierarchy_depth", ">", maximum),
+                ], limit=1)
+
+                if invalid_task:
+                    raise ValidationError(
+                        _(
+                            "The maximum hierarchy depth "
+                            "cannot be reduced to %(maximum)s "
+                            "because existing tasks exceed "
+                            "that level."
+                        ) % {
+                            "maximum": maximum,
+                        }
+                    )
 
         if (
             guard_acquired

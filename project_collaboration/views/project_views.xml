@@ -42,6 +42,9 @@
 
                 <field name="active"
                        column_invisible="True"/>
+                <field name="progress"
+                        widget="progressbar"
+                        readonly="True"/>
 
             </list>
         </field>
