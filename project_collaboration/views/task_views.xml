@@ -18,9 +18,16 @@
                   decoration-danger="is_overdue"
                   decoration-muted="state == 'cancelled'">
 
-                <field name="reference"/>
-                <field name="name"/>
-                <field name="workspace_id"/>
+                     <field name="reference"/>
+                     <field name="name"/>
+                     <field name="workspace_id"/>
+                     <field name="parent_task_id" optional="show"/>
+
+                     <field name="hierarchy_depth"
+                            string="Level" optional="show"/>
+
+                     <field name="child_task_count"
+                            string="Subtasks" optional="show"/>
                 <field name="company_id" optional="hide"/>
 
                 <field name="assigned_user_ids"
@@ -132,6 +139,16 @@
                             confirm="Cancel this task permanently?"
                             invisible="not id or not can_manage_task or state in ['completed', 'cancelled']"/>
 
+                     <button name="action_open_subtasks"
+                            string="Subtasks"
+                            type="object"
+                            invisible="not id"/>
+
+                     <button name="action_open_parent_task"
+                            string="Open Parent Task"
+                            type="object"
+                            invisible="not id or not parent_task_id"/>
+
                     <field name="state"
                            widget="statusbar"
                            statusbar_visible="new,to_do,in_progress,in_review,completed"
@@ -152,6 +169,8 @@
 
                     <field name="is_overdue"
                            invisible="True"/>
+                     <field name="is_leaf_task"
+                            invisible="True"/>
 
                     <widget name="web_ribbon"
                             title="Overdue"
@@ -188,6 +207,21 @@
                             <field name="workspace_id"
                                    readonly="id"
                                    options="{'no_create': True, 'no_open': True}"/>
+
+                            
+                                   <field name="parent_task_id"
+                                   domain="[('workspace_id', '=', workspace_id), ('id', '!=', id), ('state', 'not in', ['completed', 'cancelled'])]"
+                                   options="{'no_create': True, 'no_open': True}"
+                                   readonly="id and (not can_manage_task or not can_update_task)"/>
+
+                            <field name="hierarchy_depth"
+                                   readonly="True"
+                                   invisible="not id"/>
+
+                                   <field name="child_task_count"
+                                   readonly="True"
+                                   invisible="not id"/>
+
 
                             <field name="company_id"
                                    readonly="True"/>
@@ -230,8 +264,15 @@
                             <field name="actual_hours"
                                    readonly="not can_update_task or not id"/>
 
-                            <field name="progress"
+                            
+                            <field name="manual_progress"
+                                   invisible="not is_leaf_task"
                                    readonly="not can_update_task or not id"/>
+
+                            <field name="progress"
+                                   widget="progressbar"
+                                   readonly="True"/>
+
 
                         </group>
 
@@ -275,6 +316,49 @@
                                    readonly="True"/>
 
                         </page>
+
+
+                     <page name="subtasks"
+                            string="Subtasks">
+
+                            <div class="alert alert-info"
+                                   role="alert">
+
+                                   Parent task progress is calculated from
+                                   non-cancelled leaf subtasks. Use the
+                                   Subtasks action to create or manage
+                                   child tasks in their own forms.
+
+                            </div>
+
+                            <field name="child_task_ids"
+                            readonly="True"
+                            nolabel="1">
+
+                            <list create="false"
+                                   edit="false"
+                                   delete="false"
+                                   decoration-muted="state == 'cancelled'">
+
+                            <field name="reference"/>
+                            <field name="name"/>
+
+                            <field name="state" widget="badge"/>
+
+                            <field name="hierarchy_depth" string="Level"/>
+
+                            <field name="progress" widget="progressbar"/>
+
+                            <field name="assigned_user_ids" widget="many2many_tags"/>
+
+                            <field name="deadline"/>
+
+                            </list>
+
+                            </field>
+
+                     </page>
+
 
                     </notebook>
 
@@ -362,6 +446,33 @@
                             context="{'group_by': 'company_id'}"/>
 
                 </group>
+
+
+
+                <field name="parent_task_id"/>
+
+              <separator/>
+
+                     <filter name="root_tasks"
+                            string="Root Tasks"
+                            domain="[('parent_task_id', '=', False)]"/>
+
+                     <filter name="subtasks"
+                            string="Subtasks"
+                            domain="[('parent_task_id', '!=', False)]"/>
+
+                     <filter name="leaf_tasks"
+                            string="Leaf Tasks"
+                            domain="[('is_leaf_task', '=', True)]"/>
+
+
+                      <filter name="group_parent_task"
+                            string="Parent Task"
+                            context="{'group_by': 'parent_task_id'}"/>
+
+                     <filter name="group_hierarchy_depth"
+                            string="Hierarchy Level"
+                            context="{'group_by': 'hierarchy_depth'}"/>
 
             </search>
 
