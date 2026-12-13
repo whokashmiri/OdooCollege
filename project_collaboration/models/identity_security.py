@@ -145,7 +145,7 @@ class ResCompanySecurity(models.Model):
 
                 if invalid_task:
                     raise ValidationError(
-                        _(
+                        _( # type: ignore
                             "The maximum hierarchy depth "
                             "cannot be reduced to %(maximum)s "
                             "because existing tasks exceed "

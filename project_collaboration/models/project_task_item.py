@@ -3,6 +3,8 @@ import math
 
 from odoo import _, api, fields, models, Command
 from odoo.exceptions import AccessError, ValidationError
+from datetime import timedelta
+from odoo.fields import Domain
 
 
 TASK_PRIORITIES = [
@@ -226,6 +228,12 @@ class ProjectTaskItem(models.Model):
         index=True,
     )
 
+    descendant_task_count = fields.Integer(
+        string="All Descendants",
+        compute="_compute_descendant_task_count",
+        compute_sudo=False,
+    )
+
     state = fields.Selection(
         selection=TASK_STATES,
         string="Status",
@@ -234,6 +242,7 @@ class ProjectTaskItem(models.Model):
         readonly=True,
         index=True,
         copy=False,
+        group_expand=True,
     )
 
     tag_ids = fields.Many2many(
@@ -273,10 +282,21 @@ class ProjectTaskItem(models.Model):
     )
 
 
+
     is_overdue = fields.Boolean(
         string="Overdue",
-        compute="_compute_is_overdue",
+        compute="_compute_deadline_indicators",
+        search="_search_is_overdue",
+        compute_sudo=False,
     )
+
+    is_due_soon = fields.Boolean(
+        string="Due Soon",
+        compute="_compute_deadline_indicators",
+        search="_search_is_due_soon",
+        compute_sudo=False,
+    )
+
 
     available_assignee_ids = fields.Many2many(
         comodel_name="res.users",
@@ -310,19 +330,30 @@ class ProjectTaskItem(models.Model):
 
 
 
+
     @api.depends("deadline", "state")
-    def _compute_is_overdue(self):
+    def _compute_deadline_indicators(self):
         now = fields.Datetime.now()
+        upcoming_limit = now + timedelta(days=7)
 
         for task in self:
-            task.is_overdue = bool(
-                task.deadline
-                and task.deadline < now
-                and task.state not in (
-                    "completed",
-                    "cancelled",
-                )
+            unfinished = task.state not in (
+                "completed",
+                "cancelled",
             )
+
+            task.is_overdue = bool(
+                unfinished
+                and task.deadline
+                and task.deadline < now
+            )
+
+            task.is_due_soon = bool(
+                unfinished
+                and task.deadline
+                and now <= task.deadline <= upcoming_limit
+            )
+
 
     @api.depends(
         "workspace_id",
@@ -378,6 +409,107 @@ class ProjectTaskItem(models.Model):
             task.available_assignee_ids = Users.browse(
                 eligible_ids
             )
+
+
+
+    @api.model
+    def _overdue_domain(self):
+        return Domain.AND([
+            Domain(
+                "deadline",
+                "!=",
+                False,
+            ),
+            Domain(
+                "deadline",
+                "<",
+                fields.Datetime.now(),
+            ),
+            Domain(
+                "state",
+                "not in",
+                ["completed", "cancelled"],
+            ),
+        ])
+
+    @api.model
+    def _due_soon_domain(self):
+        now = fields.Datetime.now()
+
+        return Domain.AND([
+            Domain("deadline", "!=", False),
+            Domain("deadline", ">=", now),
+            Domain(
+                "deadline",
+                "<=",
+                now + timedelta(days=7),
+            ),
+            Domain(
+                "state",
+                "not in",
+                ["completed", "cancelled"],
+            ),
+        ])
+
+    @api.model
+    def _search_deadline_boolean(
+        self,
+        operator,
+        value,
+        positive_domain,
+    ):
+        if operator == "=":
+            operator = "in"
+            value = [value]
+
+        elif operator == "!=":
+            operator = "not in"
+            value = [value]
+
+        if operator not in ("in", "not in"):
+            return NotImplemented
+
+        if not isinstance(value, (list, tuple)):
+            return NotImplemented
+
+        if any(
+            type(item) is not bool
+            for item in value
+        ):
+            return NotImplemented
+
+        requested = set(value)
+
+        if operator == "not in":
+            requested = {True, False} - requested
+
+        if requested == {True, False}:
+            return Domain.TRUE
+
+        if not requested:
+            return Domain.FALSE
+
+        if requested == {True}:
+            return positive_domain
+
+        return ~positive_domain
+
+    @api.model
+    def _search_is_overdue(self, operator, value):
+        return self._search_deadline_boolean(
+            operator,
+            value,
+            self._overdue_domain(),
+        )
+
+    @api.model
+    def _search_is_due_soon(self, operator, value):
+        return self._search_deadline_boolean(
+            operator,
+            value,
+            self._due_soon_domain(),
+        )
+
 
     @api.depends(
         "workspace_id",
@@ -1566,6 +1698,74 @@ class ProjectTaskItem(models.Model):
                       "depth has been exceeded.")
                 )
 
+
+
+
+    @api.depends(
+        "child_task_ids",
+        "child_task_ids.descendant_task_count",
+    )
+    @api.depends_context("uid", "company")
+    def _compute_descendant_task_count(self):
+        for task in self:
+            task.descendant_task_count = 0
+
+            if not task.id:
+                continue
+
+            task.check_access("read")
+
+            task.descendant_task_count = self.search_count([
+                ("workspace_id", "=", task.workspace_id.id),
+                ("id", "child_of", task.id),
+                ("id", "!=", task.id),
+            ])
+
+    def action_open_all_descendants(self):
+        self.ensure_one()
+        self.check_access("read")
+
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("All Descendant Tasks"),
+            "res_model": "project.task.item",
+            "view_mode": "list,kanban,form",
+            "views": [
+                (False, "list"),
+                (False, "kanban"),
+                (False, "form"),
+            ],
+            "domain": [
+                ("workspace_id", "=", self.workspace_id.id),
+                ("id", "child_of", self.id),
+                ("id", "!=", self.id),
+            ],
+            "context": {
+                "default_workspace_id": self.workspace_id.id,
+                "default_parent_task_id": self.id,
+            },
+            "target": "current",
+        }
+
+    def action_open_project(self):
+        self.ensure_one()
+        self.check_access("read")
+
+        workspace = self.workspace_id
+
+        workspace.check_access("read")
+
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Project Workspace"),
+            "res_model": "project.workspace",
+            "res_id": workspace.id,
+            "view_mode": "form",
+            "views": [
+                (False, "form"),
+            ],
+            "target": "current",
+        }
 
 
 

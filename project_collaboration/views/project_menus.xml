@@ -44,4 +44,102 @@
     groups="group_collaboration_platform_owner,group_collaboration_project_manager"
 />
 
+
+
+
+    <!-- Personalized workspace -->
+
+    <menuitem
+        id="menu_my_workspace"
+        name="My Workspace"
+        parent="menu_project_collaboration_root"
+        sequence="15"
+        groups="group_collaboration_platform_owner,group_collaboration_project_member"
+    />
+
+    <menuitem
+        id="menu_my_projects"
+        name="My Projects"
+        parent="menu_my_workspace"
+        action="action_my_projects"
+        sequence="10"
+        groups="group_collaboration_platform_owner,group_collaboration_project_member"
+    />
+
+    <menuitem
+        id="menu_projects_i_manage"
+        name="Projects I Manage"
+        parent="menu_my_workspace"
+        action="action_projects_i_manage"
+        sequence="20"
+        groups="group_collaboration_platform_owner,group_collaboration_project_manager"
+    />
+
+    <menuitem
+        id="menu_my_tasks"
+        name="My Tasks"
+        parent="menu_my_workspace"
+        action="action_my_tasks"
+        sequence="30"
+        groups="group_collaboration_platform_owner,group_collaboration_project_member"
+    />
+
+    <menuitem
+        id="menu_overdue_tasks"
+        name="Overdue Tasks"
+        parent="menu_my_workspace"
+        action="action_overdue_tasks"
+        sequence="40"
+        groups="group_collaboration_platform_owner,group_collaboration_project_member"
+    />
+
+    <menuitem
+        id="menu_due_soon_tasks"
+        name="Tasks Due Soon"
+        parent="menu_my_workspace"
+        action="action_due_soon_tasks"
+        sequence="50"
+        groups="group_collaboration_platform_owner,group_collaboration_project_member"
+    />
+
+    <menuitem
+        id="menu_tasks_awaiting_review"
+        name="Tasks Awaiting Review"
+        parent="menu_my_workspace"
+        action="action_tasks_awaiting_review"
+        sequence="60"
+        groups="group_collaboration_platform_owner,group_collaboration_project_manager"
+    />
+
+
+    <!-- Project navigation -->
+
+    <menuitem
+        id="menu_task_hierarchy"
+        name="Task Hierarchy"
+        parent="menu_project_workspaces_root"
+        action="action_task_hierarchy"
+        sequence="40"
+        groups="group_collaboration_platform_owner,group_collaboration_project_member"
+    />
+
+    <menuitem
+        id="menu_task_schedule_calendar"
+        name="Task Schedule"
+        parent="menu_project_workspaces_root"
+        action="action_task_schedule_calendar"
+        sequence="50"
+        groups="group_collaboration_platform_owner,group_collaboration_project_member"
+    />
+
+    <menuitem
+        id="menu_task_deadline_calendar"
+        name="Task Deadlines"
+        parent="menu_project_workspaces_root"
+        action="action_task_deadline_calendar"
+        sequence="60"
+        groups="group_collaboration_platform_owner,group_collaboration_project_member"
+    />
+
+
 </odoo>

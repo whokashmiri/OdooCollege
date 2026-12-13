@@ -1,0 +1,188 @@
+<odoo>
+
+    <record id="view_project_task_item_kanban"
+            model="ir.ui.view">
+
+        <field name="name">
+            project.task.item.kanban
+        </field>
+
+        <field name="model">project.task.item</field>
+
+        <field name="arch" type="xml">
+
+            <kanban string="Project Tasks"
+                    default_group_by="state"
+                    create="true"
+                    edit="false"
+                    delete="false"
+                    quick_create="false"
+                    records_draggable="false"
+                    groups_draggable="false"
+                    group_create="false"
+                    group_edit="false"
+                    group_delete="false">
+
+                <field name="state"/>
+                <field name="priority"/>
+                <field name="is_overdue"/>
+                <field name="is_due_soon"/>
+                <field name="can_manage_task"/>
+                <field name="can_update_task"/>
+                <field name="child_task_count"/>
+                <field name="parent_task_id"/>
+
+                <templates>
+
+                    <t t-name="card">
+
+                        <div class="text-muted small">
+
+                            <field name="reference"/>
+
+                        </div>
+
+                        <div class="fw-bold">
+
+                            <field name="name"/>
+
+                        </div>
+
+                        <div class="text-muted mt-1">
+
+                            <field name="workspace_id"/>
+
+                        </div>
+
+                        <div class="mt-2">
+
+                            <field name="priority"
+                                   widget="badge"/>
+
+                            <field name="state"
+                                   widget="badge"/>
+
+                        </div>
+
+                        <div t-if="record.is_overdue.raw_value"
+                             class="text-danger fw-bold mt-2">
+
+                            Overdue
+
+                        </div>
+
+                        <div t-elif="record.is_due_soon.raw_value"
+                             class="text-warning mt-2">
+
+                            Due Soon
+
+                        </div>
+
+                        <div class="mt-2">
+
+                            <span class="text-muted">
+                                Deadline:
+                            </span>
+
+                            <field name="deadline"/>
+
+                        </div>
+
+                        <div class="mt-2">
+
+                            <field name="assigned_user_ids"
+                                   widget="many2many_tags"/>
+
+                        </div>
+
+                        <div class="mt-2">
+
+                            <field name="progress"
+                                   widget="progressbar"/>
+
+                        </div>
+
+                        <div class="mt-2">
+
+                            <span class="text-muted">
+                                Level:
+                            </span>
+
+                            <field name="hierarchy_depth"/>
+
+                        </div>
+
+                        <div t-if="record.child_task_count.raw_value"
+                             class="text-muted">
+
+                            <field name="child_task_count"/>
+
+                            <span> subtasks</span>
+
+                        </div>
+
+                        <footer class="mt-3">
+
+                            <button name="action_workflow"
+                                    type="object"
+                                    context="{'task_target_state': 'to_do'}"
+                                    class="btn btn-primary btn-sm"
+                                    t-if="record.can_manage_task.raw_value and record.state.raw_value == 'new'">
+
+                                Approve
+
+                            </button>
+
+                            <button name="action_workflow"
+                                    type="object"
+                                    context="{'task_target_state': 'in_progress'}"
+                                    class="btn btn-primary btn-sm"
+                                    t-if="record.can_update_task.raw_value and ['to_do', 'blocked'].includes(record.state.raw_value)">
+
+                                Start
+
+                            </button>
+
+                            <button name="action_workflow"
+                                    type="object"
+                                    context="{'task_target_state': 'in_review'}"
+                                    class="btn btn-primary btn-sm"
+                                    t-if="record.can_update_task.raw_value and record.state.raw_value == 'in_progress'">
+
+                                Submit for Review
+
+                            </button>
+
+                            <button name="action_workflow"
+                                    type="object"
+                                    context="{'task_target_state': 'completed'}"
+                                    confirm="Approve this task as completed?"
+                                    class="btn btn-primary btn-sm"
+                                    t-if="record.can_manage_task.raw_value and record.state.raw_value == 'in_review'">
+
+                                Complete
+
+                            </button>
+
+                            <button name="action_open_subtasks"
+                                    type="object"
+                                    class="btn btn-secondary btn-sm"
+                                    t-if="record.child_task_count.raw_value">
+
+                                Subtasks
+
+                            </button>
+
+                        </footer>
+
+                    </t>
+
+                </templates>
+
+            </kanban>
+
+        </field>
+
+    </record>
+
+</odoo>

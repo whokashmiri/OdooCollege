@@ -16,6 +16,7 @@
                   duplicate="false"
                   import="false"
                   decoration-danger="is_overdue"
+                  decoration-warning="is_due_soon"
                   decoration-muted="state == 'cancelled'">
 
                      <field name="reference"/>
@@ -158,6 +159,8 @@
 
                 <sheet>
 
+                <field name="is_due_soon" invisible="True"/>
+
                     <field name="can_manage_task"
                            invisible="True"/>
 
@@ -185,6 +188,75 @@
                         for your account or business state.
 
                     </div>
+
+                    <div class="oe_button_box" name="button_box">
+
+    <button name="action_open_project"
+            type="object"
+            class="oe_stat_button"
+            icon="fa-folder-open"
+            invisible="not id">
+
+        <div class="o_stat_info">
+
+            <span class="o_stat_text">
+                Project
+            </span>
+
+        </div>
+
+        <div class="alert alert-warning"
+     role="alert"
+     invisible="not is_due_soon">
+
+    This unfinished task is due within
+    the next seven days.
+
+</div>
+
+    </button>
+
+    <button name="action_open_parent_task"
+            type="object"
+            class="oe_stat_button"
+            icon="fa-level-up"
+            invisible="not id or not parent_task_id">
+
+        <div class="o_stat_info">
+
+            <span class="o_stat_text">
+                Parent Task
+            </span>
+
+        </div>
+
+    </button>
+
+    <button name="action_open_subtasks"
+            type="object"
+            class="oe_stat_button"
+            icon="fa-sitemap"
+            invisible="not id">
+
+        <field name="child_task_count"
+               widget="statinfo"
+               string="Subtasks"/>
+
+    </button>
+
+    <button name="action_open_all_descendants"
+            type="object"
+            class="oe_stat_button"
+            icon="fa-list"
+            invisible="not id">
+
+        <field name="descendant_task_count"
+               widget="statinfo"
+               string="Descendants"/>
+
+    </button>
+
+</div>
 
                     <div class="oe_title">
 
@@ -362,6 +434,10 @@
 
                     </notebook>
 
+
+
+
+
                 </sheet>
 
             </form>
@@ -474,6 +550,19 @@
                             string="Hierarchy Level"
                             context="{'group_by': 'hierarchy_depth'}"/>
 
+
+                     <separator/>
+
+<filter name="overdue_tasks"
+        string="Overdue Tasks"
+        domain="[('is_overdue', '=', True)]"/>
+
+<filter name="due_soon_tasks"
+        string="Tasks Due Soon"
+        domain="[('is_due_soon', '=', True)]"/>
+
+<separator/>
+
             </search>
 
         </field>
@@ -488,7 +577,7 @@
 
         <field name="name">Project Tasks</field>
         <field name="res_model">project.task.item</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">kanban,list,calendar,form</field>
 
         <field name="search_view_id"
                ref="view_project_task_item_search"/>

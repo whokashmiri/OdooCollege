@@ -1,6 +1,6 @@
 {
     "name": "Project Collaboration",
-    "version": "19.0.1.6.0",
+    "version": "19.0.1.7.0",
     "summary": (
         "Secure multi-company project management "
         "and collaboration"
@@ -19,6 +19,7 @@
         "base",
         "web",
     ],
+
     "data": [
         "data/project_security_guard.xml",
 
@@ -46,8 +47,15 @@
         "views/task_views.xml",
         "views/task_tag_views.xml",
 
+        "views/project_kanban_views.xml",
+        "views/task_kanban_views.xml",
+        "views/task_calendar_views.xml",
+
+        "views/workspace_actions.xml",
+
         "views/project_menus.xml",
     ],
+
     "installable": True,
     "application": True,
     "auto_install": False,

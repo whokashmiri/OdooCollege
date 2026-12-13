@@ -8,3 +8,4 @@ from . import test_task_management
 from . import test_task_rpc
 from . import test_task_hierarchy
 from . import test_hierarchy_rpc
+from . import test_navigation

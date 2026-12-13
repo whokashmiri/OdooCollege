@@ -1,0 +1,173 @@
+<odoo>
+
+    <!-- My Projects -->
+
+    <record id="action_my_projects"
+            model="ir.actions.act_window">
+
+        <field name="name">My Projects</field>
+        <field name="res_model">project.workspace</field>
+        <field name="view_mode">kanban,list,form</field>
+
+        <field name="search_view_id"
+               ref="view_project_workspace_search"/>
+
+        <field name="domain">
+            [('is_my_project', '=', True)]
+        </field>
+
+    </record>
+
+
+    <!-- Projects I Manage -->
+
+    <record id="action_projects_i_manage"
+            model="ir.actions.act_window">
+
+        <field name="name">Projects I Manage</field>
+        <field name="res_model">project.workspace</field>
+        <field name="view_mode">kanban,list,form</field>
+
+        <field name="search_view_id"
+               ref="view_project_workspace_search"/>
+
+        <field name="domain">
+            [('is_managed_by_me', '=', True)]
+        </field>
+
+    </record>
+
+
+    <!-- My Tasks -->
+
+    <record id="action_my_tasks"
+            model="ir.actions.act_window">
+
+        <field name="name">My Tasks</field>
+        <field name="res_model">project.task.item</field>
+        <field name="view_mode">kanban,list,calendar,form</field>
+
+        <field name="search_view_id"
+               ref="view_project_task_item_search"/>
+
+        <field name="domain">
+            [('assigned_user_ids', 'in', [uid])]
+        </field>
+
+    </record>
+
+
+    <!-- Overdue Tasks -->
+
+    <record id="action_overdue_tasks"
+            model="ir.actions.act_window">
+
+        <field name="name">Overdue Tasks</field>
+        <field name="res_model">project.task.item</field>
+        <field name="view_mode">list,kanban,form</field>
+
+        <field name="search_view_id"
+               ref="view_project_task_item_search"/>
+
+        <field name="domain">
+            [('is_overdue', '=', True)]
+        </field>
+
+    </record>
+
+
+    <!-- Tasks Due Soon -->
+
+    <record id="action_due_soon_tasks"
+            model="ir.actions.act_window">
+
+        <field name="name">Tasks Due Soon</field>
+        <field name="res_model">project.task.item</field>
+        <field name="view_mode">list,kanban,form</field>
+
+        <field name="search_view_id"
+               ref="view_project_task_item_search"/>
+
+        <field name="domain">
+            [('is_due_soon', '=', True)]
+        </field>
+
+    </record>
+
+
+    <!-- Tasks Awaiting Review -->
+
+    <record id="action_tasks_awaiting_review"
+            model="ir.actions.act_window">
+
+        <field name="name">Tasks Awaiting Review</field>
+        <field name="res_model">project.task.item</field>
+        <field name="view_mode">list,kanban,form</field>
+
+        <field name="domain">
+            [
+                ('state', '=', 'in_review'),
+                ('workspace_id.is_managed_by_me', '=', True)
+            ]
+        </field>
+
+    </record>
+
+
+    <!-- Task Schedule Calendar -->
+
+    <record id="action_task_schedule_calendar"
+            model="ir.actions.act_window">
+
+        <field name="name">Task Schedule</field>
+        <field name="res_model">project.task.item</field>
+        <field name="view_mode">calendar,list,form</field>
+
+        <field name="view_id"
+               ref="view_project_task_item_calendar"/>
+
+        <field name="domain">
+            [('planned_start', '!=', False)]
+        </field>
+
+    </record>
+
+
+    <!-- Task Deadline Calendar -->
+
+    <record id="action_task_deadline_calendar"
+            model="ir.actions.act_window">
+
+        <field name="name">Task Deadlines</field>
+        <field name="res_model">project.task.item</field>
+        <field name="view_mode">calendar,list,form</field>
+
+        <field name="view_id"
+               ref="view_project_task_deadline_calendar"/>
+
+        <field name="domain">
+            [('deadline', '!=', False)]
+        </field>
+
+    </record>
+
+
+    <!-- Task Hierarchy -->
+
+    <record id="action_task_hierarchy"
+            model="ir.actions.act_window">
+
+        <field name="name">Task Hierarchy</field>
+        <field name="res_model">project.task.item</field>
+        <field name="view_mode">list,kanban,form</field>
+
+        <field name="search_view_id"
+               ref="view_project_task_item_search"/>
+
+        <field name="domain">
+            [('parent_task_id', '=', False)]
+        </field>
+
+    </record>
+
+</odoo>

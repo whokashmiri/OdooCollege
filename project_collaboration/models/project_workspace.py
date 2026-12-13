@@ -1,4 +1,4 @@
-from odoo import _, api, fields, models
+from odoo import _, api, fields, models, Domain
 from odoo.exceptions import AccessError, ValidationError
 
 
@@ -60,7 +60,61 @@ class ProjectWorkspace(models.Model):
     can_manage_project = fields.Boolean(
     string="Can Manage Project",
     compute="_compute_project_permissions",
+    )
+
+    is_my_project = fields.Boolean(
+    string="My Project",
+    compute="_compute_personal_project_flags",
+    search="_search_is_my_project",
+    compute_sudo=False,
 )
+
+    is_managed_by_me = fields.Boolean(
+        string="Managed by Me",
+        compute="_compute_personal_project_flags",
+        search="_search_is_managed_by_me",
+        compute_sudo=False,
+    )
+
+
+
+    task_count = fields.Integer(
+        string="Tasks",
+        compute="_compute_navigation_counts",
+        compute_sudo=False,
+    )
+
+    root_task_count = fields.Integer(
+        string="Root Tasks",
+        compute="_compute_navigation_counts",
+        compute_sudo=False,
+    )
+
+    completed_task_count = fields.Integer(
+        string="Completed Tasks",
+        compute="_compute_navigation_counts",
+        compute_sudo=False,
+    )
+
+    overdue_task_count = fields.Integer(
+        string="Overdue Tasks",
+        compute="_compute_navigation_counts",
+        compute_sudo=False,
+    )
+
+    due_soon_task_count = fields.Integer(
+        string="Tasks Due Soon",
+        compute="_compute_navigation_counts",
+        compute_sudo=False,
+    )
+
+    visible_member_count = fields.Integer(
+        string="Visible Memberships",
+        compute="_compute_visible_member_count",
+        compute_sudo=False,
+    )
+
+    
 
     can_edit_project = fields.Boolean(
         string="Can Edit Project",
@@ -636,24 +690,119 @@ class ProjectWorkspace(models.Model):
 
         return True
 
-    def action_open_tasks(self):
+
+
+    def _task_navigation_action(
+        self,
+        name,
+        additional_domain=None,
+        default_view="list",
+    ):
         self.ensure_one()
         self.check_access("read")
 
+        self.env[
+            "project.task.item"
+        ].check_access("read")
+
+        view_modes = [
+            default_view,
+        ] + [
+            mode
+            for mode in (
+                "list",
+                "kanban",
+                "calendar",
+                "form",
+            )
+            if mode != default_view
+        ]
+
         return {
             "type": "ir.actions.act_window",
-            "name": _("Project Tasks"),
+            "name": name,
             "res_model": "project.task.item",
-            "view_mode": "list,form",
+            "view_mode": ",".join(view_modes),
+            "views": [
+                (False, mode)
+                for mode in view_modes
+            ],
             "domain": [
                 ("workspace_id", "=", self.id),
-            ],
+            ] + (additional_domain or []),
             "context": {
                 "default_workspace_id": self.id,
             },
             "target": "current",
         }
 
+    def action_open_tasks(self):
+        return self._task_navigation_action(
+            _("Project Tasks"),
+        )
+
+    def action_open_root_tasks(self):
+        return self._task_navigation_action(
+            _("Root Tasks"),
+            [
+                ("parent_task_id", "=", False),
+            ],
+        )
+
+    def action_open_completed_tasks(self):
+        return self._task_navigation_action(
+            _("Completed Tasks"),
+            [
+                ("state", "=", "completed"),
+            ],
+        )
+
+    def action_open_overdue_tasks(self):
+        return self._task_navigation_action(
+            _("Overdue Tasks"),
+            [
+                ("is_overdue", "=", True),
+            ],
+        )
+
+    def action_open_due_soon_tasks(self):
+        return self._task_navigation_action(
+            _("Tasks Due Soon"),
+            [
+                ("is_due_soon", "=", True),
+            ],
+        )
+
+    def action_open_task_calendar(self):
+        return self._task_navigation_action(
+            _("Project Calendar"),
+            default_view="calendar",
+        )
+
+    def action_open_visible_memberships(self):
+        self.ensure_one()
+        self.check_access("read")
+
+        self.env[
+            "project.workspace.member"
+        ].check_access("read")
+
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Visible Memberships"),
+            "res_model": "project.workspace.member",
+            "view_mode": "list,form",
+            "views": [
+                (False, "list"),
+                (False, "form"),
+            ],
+            "domain": [
+                ("workspace_id", "=", self.id),
+            ],
+            "target": "current",
+        }
+
+    
 
     def _transition_membership(
         self,
@@ -1279,6 +1428,232 @@ class ProjectWorkspace(models.Model):
                 total / count
                 if count
                 else 0.0
+            )
+
+
+
+
+    @api.depends(
+        "member_ids.user_id",
+        "member_ids.state",
+        "member_ids.role",
+        "company_id",
+    )
+    @api.depends_context("uid", "company")
+    def _compute_personal_project_flags(self):
+        Membership = self.env[
+            "project.workspace.member"
+        ]
+
+        for workspace in self:
+            workspace.is_my_project = False
+            workspace.is_managed_by_me = False
+
+            if not workspace.id:
+                continue
+
+            workspace.check_access("read")
+
+            membership = Membership.search([
+                ("workspace_id", "=", workspace.id),
+                ("user_id", "=", self.env.uid),
+                ("state", "=", "active"),
+                ("role", "in", ["manager", "member"]),
+            ], limit=1)
+
+            if not membership:
+                continue
+
+            workspace.is_my_project = True
+
+            workspace.is_managed_by_me = (
+                membership.role == "manager"
+                and self.env.user.has_group(
+                    "project_collaboration."
+                    "group_collaboration_project_manager"
+                )
+            )
+
+
+    
+    @api.model
+    def _personal_membership_domain(self, manager_only=False):
+        user = self.env.user
+
+        if not user.active:
+            return Domain.FALSE
+
+        is_manager = user.has_group(
+            "project_collaboration."
+            "group_collaboration_project_manager"
+        )
+
+        if manager_only and not is_manager:
+            return Domain.FALSE
+
+        roles = (
+            ["manager"]
+            if manager_only
+            else ["manager", "member"]
+        )
+
+        return Domain(
+            "member_ids",
+            "any",
+            [
+                ("user_id", "=", user.id),
+                ("state", "=", "active"),
+                ("role", "in", roles),
+            ],
+        )
+
+    @api.model
+    def _search_personal_project_boolean(
+        self,
+        operator,
+        value,
+        domain,
+    ):
+        if operator == "=":
+            operator = "in"
+            value = [value]
+
+        elif operator == "!=":
+            operator = "not in"
+            value = [value]
+
+        if operator not in ("in", "not in"):
+            return NotImplemented
+
+        if not isinstance(value, (list, tuple)):
+            return NotImplemented
+
+        if any(type(item) is not bool for item in value):
+            return NotImplemented
+
+        requested = set(value)
+
+        if operator == "not in":
+            requested = {True, False} - requested
+
+        if requested == {True, False}:
+            return Domain.TRUE
+
+        if not requested:
+            return Domain.FALSE
+
+        if requested == {True}:
+            return domain
+
+        return ~domain
+
+    @api.model
+    def _search_is_my_project(self, operator, value):
+        return self._search_personal_project_boolean(
+            operator,
+            value,
+            self._personal_membership_domain(),
+        )
+
+    @api.model
+    def _search_is_managed_by_me(self, operator, value):
+        return self._search_personal_project_boolean(
+            operator,
+            value,
+            self._personal_membership_domain(
+                manager_only=True,
+            ),
+        )
+
+
+
+    @api.depends(
+        "task_ids",
+        "task_ids.state",
+        "task_ids.deadline",
+        "task_ids.parent_task_id",
+        "member_ids.state",
+        "member_ids.role",
+        "member_ids.user_id",
+    )
+    @api.depends_context("uid", "company")
+    def _compute_navigation_counts(self):
+        Task = self.env["project.task.item"]
+
+        for workspace in self:
+            workspace.task_count = 0
+            workspace.root_task_count = 0
+            workspace.completed_task_count = 0
+            workspace.overdue_task_count = 0
+            workspace.due_soon_task_count = 0
+
+            if not workspace.id:
+                continue
+
+            workspace.check_access("read")
+
+            base_domain = [
+                ("workspace_id", "=", workspace.id),
+            ]
+
+            workspace.task_count = Task.search_count(
+                base_domain
+            )
+
+            workspace.root_task_count = Task.search_count(
+                base_domain + [
+                    ("parent_task_id", "=", False),
+                ]
+            )
+
+            workspace.completed_task_count = (
+                Task.search_count(
+                    base_domain + [
+                        ("state", "=", "completed"),
+                    ]
+                )
+            )
+
+            workspace.overdue_task_count = (
+                Task.search_count(
+                    base_domain + [
+                        ("is_overdue", "=", True),
+                    ]
+                )
+            )
+
+            workspace.due_soon_task_count = (
+                Task.search_count(
+                    base_domain + [
+                        ("is_due_soon", "=", True),
+                    ]
+                )
+            )
+
+    @api.depends(
+        "member_ids",
+        "member_ids.state",
+        "member_ids.role",
+        "member_ids.user_id",
+    )
+    @api.depends_context("uid", "company")
+    def _compute_visible_member_count(self):
+        Membership = self.env[
+            "project.workspace.member"
+        ]
+
+        for workspace in self:
+            workspace.visible_member_count = 0
+
+            if not workspace.id:
+                continue
+
+            workspace.check_access("read")
+
+            workspace.visible_member_count = (
+                Membership.search_count([
+                    ("workspace_id", "=", workspace.id),
+                ])
             )
 
 
