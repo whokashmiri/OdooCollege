@@ -270,6 +270,64 @@
 
                         </page>
 
+
+<page name="project_participants"
+      string="Members">
+
+    <group string="Active Internal Participants">
+
+        <field name="active_participant_count"
+               readonly="True"/>
+
+    </group>
+
+    <field name="active_participant_roster"
+           nolabel="1"
+           readonly="True"/>
+
+    <separator string="Visible Membership Records"/>
+
+    <div class="alert alert-info"
+         role="alert">
+
+        The participant roster displays eligible active
+        internal participants and their project roles.
+
+        Detailed membership records are displayed
+        according to your existing access permissions.
+
+    </div>
+
+    <field name="member_ids"
+           readonly="True"
+           nolabel="1">
+
+        <list create="false"
+              edit="false"
+              delete="false">
+
+            <field name="user_id"
+                   options="{'no_open': True}"/>
+
+            <field name="role"
+                   widget="badge"
+                   decoration-info="role == 'manager'"
+                   decoration-muted="role == 'client'"/>
+
+            <field name="state"
+                   widget="badge"
+                   decoration-success="state == 'active'"
+                   decoration-info="state == 'invited'"
+                   decoration-warning="state == 'suspended'"
+                   decoration-danger="state == 'removed'"/>
+
+        </list>
+
+    </field>
+
+</page>
+
+
                     </notebook>
 
 

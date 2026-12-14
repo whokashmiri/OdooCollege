@@ -32,6 +32,11 @@ class ProjectTaskTag(models.Model):
         index=True,
     )
 
+    can_manage_tag = fields.Boolean(
+        compute="_compute_can_manage_tag",
+        compute_sudo=False,
+    )
+
     color = fields.Integer(
         string="Color",
         default=0,
@@ -139,6 +144,35 @@ class ProjectTaskTag(models.Model):
             tag.workspace_id._check_task_project_open()
 
         return super().write(values)
+
+
+    
+    @api.depends(
+        "workspace_id",
+        "workspace_id.state",
+        "workspace_id.active",
+        "workspace_id.member_ids.state",
+        "workspace_id.member_ids.role",
+        "workspace_id.member_ids.user_id",
+        "workspace_id.company_id.collaboration_enabled",
+    )
+    @api.depends_context("uid", "company")
+    def _compute_can_manage_tag(self):
+        for tag in self:
+            tag.can_manage_tag = False
+
+            if not tag.workspace_id:
+                continue
+
+            try:
+                tag.workspace_id._check_project_manager_authority()
+                tag.workspace_id._check_task_project_open()
+
+            except (AccessError, ValidationError):
+                continue
+
+            tag.can_manage_tag = True
+
 
     def unlink(self):
         raise AccessError(

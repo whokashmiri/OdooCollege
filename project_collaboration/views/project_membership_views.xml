@@ -1,3 +1,4 @@
+
 <odoo>
 
     <record id="view_project_membership_list"
@@ -8,7 +9,7 @@
 
         <field name="arch" type="xml">
 
-            <list string="Project Memberships"
+            <list string="Membership Records"
                   create="false"
                   edit="false"
                   delete="false"
@@ -19,11 +20,16 @@
                 <field name="workspace_id"
                        options="{'no_open': True}"/>
 
-                <field name="company_id"/>
+                <field name="company_id"
+                       optional="hide"/>
 
-                <field name="user_id"/>
+                <field name="user_id"
+                       options="{'no_open': True}"/>
 
-                <field name="role"/>
+                <field name="role"
+                       widget="badge"
+                       decoration-info="role == 'manager'"
+                       decoration-muted="role == 'client'"/>
 
                 <field name="state"
                        widget="badge"
@@ -36,6 +42,9 @@
                        optional="hide"/>
 
                 <field name="joined_at"/>
+
+                <field name="suspended_at"
+                       optional="hide"/>
 
                 <field name="removed_at"
                        optional="hide"/>
@@ -147,27 +156,35 @@
 
                 <separator/>
 
-                <filter name="invited_members"
-                        string="Invited"
-                        domain="[('state', '=', 'invited')]"/>
-
-                <filter name="active_members"
+                <filter name="active_memberships"
                         string="Active"
                         domain="[('state', '=', 'active')]"/>
 
-                <filter name="suspended_members"
+                <filter name="invited_memberships"
+                        string="Invited"
+                        domain="[('state', '=', 'invited')]"/>
+
+                <filter name="suspended_memberships"
                         string="Suspended"
                         domain="[('state', '=', 'suspended')]"/>
 
-                <filter name="removed_members"
+                <filter name="removed_memberships"
                         string="Removed"
                         domain="[('state', '=', 'removed')]"/>
 
                 <separator/>
 
-                <filter name="manager_members"
+                <filter name="manager_memberships"
                         string="Managers"
                         domain="[('role', '=', 'manager')]"/>
+
+                <filter name="ordinary_memberships"
+                        string="Members"
+                        domain="[('role', '=', 'member')]"/>
+
+                <filter name="client_memberships"
+                        string="Clients"
+                        domain="[('role', '=', 'client')]"/>
 
                 <group>
 
@@ -198,6 +215,7 @@
         <field name="name">Membership Records</field>
         <field name="res_model">project.workspace.member</field>
         <field name="view_mode">list,form</field>
+
         <field name="search_view_id"
                ref="view_project_membership_search"/>
 

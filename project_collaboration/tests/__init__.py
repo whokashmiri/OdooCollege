@@ -9,3 +9,6 @@ from . import test_task_rpc
 from . import test_task_hierarchy
 from . import test_hierarchy_rpc
 from . import test_navigation
+from . import test_view_security
+from . import test_navigation_rpc
+from . import test_navigation_browser

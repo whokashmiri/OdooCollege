@@ -11,22 +11,25 @@
 
         <field name="arch" type="xml">
 
-            <kanban string="Project Workspaces"
-                    default_group_by="state"
-                    create="false"
-                    edit="false"
-                    delete="false"
-                    quick_create="false"
-                    records_draggable="false"
-                    groups_draggable="false"
-                    group_create="false"
-                    group_edit="false"
-                    group_delete="false"
-                    archivable="false">
+        <kanban string="Project Workspaces"
+                default_group_by="state"
+                create="false"
+                edit="false"
+                delete="false"
+                quick_create="false"
+                records_draggable="false"
+                groups_draggable="false"
+                group_create="false"
+                group_edit="false"
+                group_delete="false"
+                archivable="false">
 
                 <field name="active"/>
                 <field name="manager_recovery_required"/>
                 <field name="overdue_task_count"/>
+                <field name="can_start_task"/>
+                <field name="can_close_task"/>
+                <field name="actual_start"/>
 
                 <templates>
 

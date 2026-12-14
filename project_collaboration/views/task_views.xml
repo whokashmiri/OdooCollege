@@ -175,6 +175,12 @@
                      <field name="is_leaf_task"
                             invisible="True"/>
 
+                     <field name="can_start_task"
+                            invisible="True"/>
+
+                     <field name="can_close_task"
+                            invisible="True"/>
+
                     <widget name="web_ribbon"
                             title="Overdue"
                             bg_color="text-bg-danger"
@@ -206,13 +212,34 @@
         </div>
 
         <div class="alert alert-warning"
-     role="alert"
-     invisible="not is_due_soon">
+              role="alert"
+              invisible="not is_due_soon">
 
-    This unfinished task is due within
-    the next seven days.
+              This unfinished task is due within
+              the next seven days.
+
+       </div>
+
+
+<div class="alert alert-warning"
+     role="alert"
+     invisible="not id or not can_manage_task or state not in ['to_do', 'blocked'] or assigned_user_ids">
+
+    Assign an eligible project participant
+    before starting this task.
 
 </div>
+
+<div class="alert alert-info"
+     role="alert"
+     invisible="not id or not can_manage_task or can_close_task or state in ['completed', 'cancelled']">
+
+    Resolve unfinished descendant tasks
+    before completing or cancelling
+    this parent task.
+
+</div>
+
 
     </button>
 
@@ -277,6 +304,7 @@
                         <group string="Task Information">
 
                             <field name="workspace_id"
+                                   domain="[('is_task_creation_candidate', '=', True)]"
                                    readonly="id"
                                    options="{'no_create': True, 'no_open': True}"/>
 

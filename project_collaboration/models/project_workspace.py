@@ -1,4 +1,5 @@
-from odoo import _, api, fields, models, Domain
+from odoo import _, api, fields, models
+from odoo.fields import Domain
 from odoo.exceptions import AccessError, ValidationError
 
 
@@ -176,6 +177,28 @@ class ProjectWorkspace(models.Model):
         string="Manager Recovery Required",
         compute="_compute_manager_recovery_required",
     )
+
+
+    active_participant_roster = fields.Text(
+        string="Active Project Participants",
+        compute="_compute_active_participant_roster",
+        compute_sudo=False,
+        readonly=True,
+    )
+
+    active_participant_count = fields.Integer(
+        string="Active Participants",
+        compute="_compute_active_participant_roster",
+        compute_sudo=False,
+    )
+
+    is_task_creation_candidate = fields.Boolean(
+        string="Available for Task Creation",
+        compute="_compute_task_creation_candidate",
+        search="_search_task_creation_candidate",
+        compute_sudo=False,
+    )
+
 
     task_ids = fields.One2many(
     comodel_name="project.task.item",
@@ -1656,6 +1679,205 @@ class ProjectWorkspace(models.Model):
                 ])
             )
 
+
+
+
+    @api.depends(
+        "manager_id",
+        "member_ids",
+        "member_ids.state",
+        "member_ids.role",
+        "member_ids.user_id",
+        "member_ids.user_id.name",
+        "member_ids.user_id.active",
+    )
+    @api.depends_context("uid", "company")
+    def _compute_active_participant_roster(self):
+        Membership = self.env[
+            "project.workspace.member"
+        ]
+
+        role_labels = {
+            "manager": _("Project Manager"),
+            "member": _("Project Member"),
+        }
+
+        for workspace in self:
+            workspace.active_participant_roster = False
+            workspace.active_participant_count = 0
+
+            if not workspace.id:
+                continue
+
+            if not self.env.user.active:
+                continue
+
+            # Authorize using the original caller.
+            workspace.check_access("read")
+
+            # Elevate only the explicitly scoped
+            # membership query.
+            memberships = Membership.sudo().search([
+                ("workspace_id", "=", workspace.id),
+                ("state", "=", "active"),
+                ("role", "in", ["manager", "member"]),
+            ])
+
+            participants = []
+
+            for membership in memberships:
+                try:
+                    Membership._check_user_eligibility(
+                        workspace,
+                        membership.user_id,
+                        membership.role,
+                    )
+
+                except ValidationError:
+                    continue
+
+                participant_name = (
+                    membership.user_id.name or ""
+                )
+
+                participant_name = " ".join(
+                    participant_name.split()
+                )
+
+                role_label = role_labels[
+                    membership.role
+                ]
+
+                is_primary = (
+                    membership.user_id.id
+                    == workspace.manager_id.id
+                )
+
+                if is_primary:
+                    role_label = _(
+                        "Primary Project Manager"
+                    )
+
+                participants.append((
+                    0 if is_primary else (
+                        1 if membership.role == "manager"
+                        else 2
+                    ),
+                    participant_name,
+                    role_label,
+                ))
+
+            participants.sort(
+                key=lambda item: (
+                    item[0],
+                    item[1].casefold(),
+                )
+            )
+
+            workspace.active_participant_count = len(
+                participants
+            )
+
+            workspace.active_participant_roster = (
+                "\n".join(
+                    f"{name} | {role}"
+                    for _, name, role in participants
+                )
+                if participants
+                else _("No eligible active participants.")
+            )
+
+
+
+
+    @api.model
+    def _task_creation_candidate_domain(self):
+        user = self.env.user
+
+        if not user.active:
+            return Domain.FALSE
+
+        is_owner = user.has_group(
+            "project_collaboration."
+            "group_collaboration_platform_owner"
+        )
+
+        if not is_owner:
+            if not user.has_group(
+                "project_collaboration."
+                "group_collaboration_project_manager"
+            ):
+                return Domain.FALSE
+
+        # Only retrieve company IDs required for
+        # the collaboration configuration condition.
+        companies = self.env["res.company"].sudo().search([
+            ("active", "=", True),
+            ("collaboration_enabled", "=", True),
+        ])
+
+        domain = Domain.AND([
+            Domain("active", "=", True),
+            Domain(
+                "state",
+                "not in",
+                ["completed", "cancelled"],
+            ),
+            Domain(
+                "company_id",
+                "in",
+                companies.ids,
+            ),
+        ])
+
+        if not is_owner:
+            domain = Domain.AND([
+                domain,
+                self._personal_membership_domain(
+                    manager_only=True,
+                ),
+            ])
+
+        return domain
+
+    @api.depends(
+        "state",
+        "active",
+        "company_id",
+        "company_id.collaboration_enabled",
+        "company_id.active",
+        "member_ids.state",
+        "member_ids.role",
+        "member_ids.user_id",
+    )
+    @api.depends_context("uid", "company")
+    def _compute_task_creation_candidate(self):
+        for workspace in self:
+            workspace.is_task_creation_candidate = False
+
+            if not workspace.id:
+                continue
+
+            try:
+                workspace._check_project_manager_authority()
+                workspace._check_task_project_open()
+
+            except (AccessError, ValidationError):
+                continue
+
+            workspace.is_task_creation_candidate = True
+
+    @api.model
+    def _search_task_creation_candidate(
+        self,
+        operator,
+        value,
+    ):
+        return self._search_personal_project_boolean(
+            operator,
+            value,
+            self._task_creation_candidate_domain(),
+        )
 
     
 

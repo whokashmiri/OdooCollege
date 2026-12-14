@@ -1,10 +1,10 @@
-
+# project_task_item.py
 import math
+from datetime import timedelta
 
 from odoo import _, api, fields, models, Command
-from odoo.exceptions import AccessError, ValidationError
-from datetime import timedelta
 from odoo.fields import Domain
+from odoo.exceptions import AccessError, ValidationError
 
 
 TASK_PRIORITIES = [
@@ -140,12 +140,15 @@ class ProjectTaskItem(models.Model):
     child_task_count = fields.Integer(
         string="Direct Subtasks",
         compute="_compute_child_task_count",
+        store=False,
+        compute_sudo=False,
     )
 
     is_leaf_task = fields.Boolean(
         string="Leaf Task",
-        compute="_compute_child_task_count",
+        compute="_compute_is_leaf_task",
         store=True,
+        compute_sudo=True,
     )
 
     description = fields.Text(
@@ -253,6 +256,20 @@ class ProjectTaskItem(models.Model):
         string="Tags",
         check_company=True,
     )
+
+
+    can_start_task = fields.Boolean(
+        string="Can Start Task",
+        compute="_compute_workflow_buttons",
+        compute_sudo=False,
+    )
+
+    can_close_task = fields.Boolean(
+        string="Can Close Task",
+        compute="_compute_workflow_buttons",
+        compute_sudo=False,
+    )
+
 
 
     manual_progress = fields.Float(
@@ -856,6 +873,7 @@ class ProjectTaskItem(models.Model):
             "estimated_hours",
             "priority",
             "tag_ids",
+            "parent_task_id",
         }
 
         clean_context = {
@@ -1015,13 +1033,14 @@ class ProjectTaskItem(models.Model):
             "priority",
             "tag_ids",
             "progress",
+            "manual_progress",
             "parent_task_id",
         }
 
         member_fields = {
             "actual_hours",
             "progress",
-            "manual_progress"
+            "manual_progress",
         }
 
         for task in self:
@@ -1766,6 +1785,71 @@ class ProjectTaskItem(models.Model):
             ],
             "target": "current",
         }
+
+
+
+
+    @api.depends(
+        "workspace_id",
+        "workspace_id.state",
+        "workspace_id.active",
+        "workspace_id.company_id.collaboration_enabled",
+        "workspace_id.member_ids.state",
+        "workspace_id.member_ids.role",
+        "workspace_id.member_ids.user_id",
+        "assigned_user_ids",
+        "state",
+        "parent_task_id",
+        "parent_task_id.state",
+        "parent_path",
+        "child_task_ids",
+    )
+    @api.depends_context("uid", "company")
+    def _compute_workflow_buttons(self):
+        for task in self:
+            task.can_start_task = False
+            task.can_close_task = False
+
+            if not task.id:
+                continue
+
+            task.check_access("read")
+
+            if not task.can_update_task:
+                continue
+
+            if (
+                task.state in (
+                    "to_do",
+                    "blocked",
+                    "in_review",
+                )
+                and task.assigned_user_ids
+            ):
+                if (
+                    task.state != "in_review"
+                    or task.can_manage_task
+                ):
+                    try:
+                        task._check_assignee_eligibility(
+                            task.workspace_id,
+                            task.assigned_user_ids.ids,
+                        )
+
+                    except ValidationError:
+                        pass
+
+                    else:
+                        task.can_start_task = True
+
+            if task.can_manage_task:
+                try:
+                    task._check_descendants_terminal()
+
+                except ValidationError:
+                    continue
+
+                task.can_close_task = True
 
 
 
