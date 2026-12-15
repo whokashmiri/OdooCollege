@@ -51,6 +51,7 @@
                 <field name="completed_task_count" optional="hide"/>
 
                 <field name="overdue_task_count" optional="show"/>
+                <field name="can_access_discussion" invisible="True"/>
 
             </list>
         </field>
@@ -134,6 +135,18 @@
                             type="object"
                             invisible="not id"/>
 
+                 <button name="action_open_discussion"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-comments"
+                        invisible="not id or not can_access_discussion">
+
+                <div class="o_stat_info">
+                        <span class="o_stat_text">Discussion</span>
+                </div>
+
+                </button>
+
                 </header>
 
                 <sheet>
@@ -216,6 +229,9 @@
                             <field name="actual_end_date"
                                    readonly="True"
                                    invisible="not actual_end_date"/>
+
+
+
 
                         </group>
 

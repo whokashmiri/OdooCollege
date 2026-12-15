@@ -12,3 +12,4 @@ from . import test_navigation
 from . import test_view_security
 from . import test_navigation_rpc
 from . import test_navigation_browser
+from . import test_discussion_security

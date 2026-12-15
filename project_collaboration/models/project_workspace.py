@@ -1,6 +1,7 @@
 from odoo import _, api, fields, models
 from odoo.fields import Domain
 from odoo.exceptions import AccessError, ValidationError
+from .communication_security import (_DISCUSSION_SYNC_TOKEN,)
 
 
 class ProjectWorkspace(models.Model):
@@ -129,6 +130,28 @@ class ProjectWorkspace(models.Model):
         readonly=True,
         index=True,
     )
+
+
+    discussion_channel_ids = fields.One2many(
+        comodel_name="discuss.channel",
+        inverse_name="workspace_id",
+        string="Project Discussion",
+        readonly=True,
+        copy=False,
+    )
+
+    discussion_channel_id = fields.Many2one(
+        comodel_name="discuss.channel",
+        string="Discussion",
+        compute="_compute_discussion_channel",
+        compute_sudo=False,
+    )
+
+    can_access_discussion = fields.Boolean(
+        compute="_compute_discussion_channel",
+        compute_sudo=False,
+    )
+
 
     active = fields.Boolean(
         related="registration_id.active",
@@ -1879,7 +1902,342 @@ class ProjectWorkspace(models.Model):
             self._task_creation_candidate_domain(),
         )
 
+
+    @api.depends(
+    "discussion_channel_ids",
+    "member_ids.state",
+    "member_ids.role",
+    "member_ids.user_id",
+    "company_id.active",
+)
+    @api.depends_context("uid", "company")
+    def _compute_discussion_channel(self):
+        Security = self.env[
+            "project.communication.security"
+        ]
+
+        Channel = self.env["discuss.channel"]
+
+        for workspace in self:
+            workspace.discussion_channel_id = False
+            workspace.can_access_discussion = False
+
+            if not workspace.id:
+                continue
+
+            workspace.check_access("read")
+
+            if not Security._has_access(workspace):
+                continue
+
+            channel = Channel.search([
+                ("workspace_id", "=", workspace.id),
+            ], limit=1)
+
+            if channel:
+                workspace.discussion_channel_id = channel
+                workspace.can_access_discussion = True
+
+
+
     
+    def _ensure_project_discussion(self):
+        if not self.env.su:
+            raise AccessError(
+                _("Discussion provisioning requires "
+                  "the internal project service.")
+            )
+
+        self.env[
+            "project.security.guard"
+        ]._acquire()
+
+        Channel = self.env[
+            "discuss.channel"
+        ].sudo().with_context(
+            {},
+            _pc_discussion_sync=_DISCUSSION_SYNC_TOKEN,
+            install_mode=True,
+        )
+
+        result = Channel.browse()
+
+        for workspace in self:
+            existing = Channel.search([
+                ("workspace_id", "=", workspace.id),
+            ], limit=1)
+
+            if existing:
+                result |= existing
+                continue
+
+            channel = Channel.create({
+                "name": (
+                    f"{workspace.code} — {workspace.name}"
+                ),
+                "channel_type": "group",
+                "workspace_id": workspace.id,
+            })
+
+            result |= channel
+
+        return result
+
+
+
+    @api.depends(
+    "discussion_channel_ids",
+    "member_ids.state",
+    "member_ids.role",
+    "member_ids.user_id",
+    "company_id.active",
+)
+    @api.depends_context("uid", "company")
+    def _compute_discussion_channel(self):
+        Security = self.env[
+            "project.communication.security"
+        ]
+
+        Channel = self.env["discuss.channel"]
+
+        for workspace in self:
+            workspace.discussion_channel_id = False
+            workspace.can_access_discussion = False
+
+            if not workspace.id:
+                continue
+
+            workspace.check_access("read")
+
+            if not Security._has_access(workspace):
+                continue
+
+            channel = Channel.search([
+                ("workspace_id", "=", workspace.id),
+            ], limit=1)
+
+            if channel:
+                workspace.discussion_channel_id = channel
+                workspace.can_access_discussion = True
+
+
+
+    def _ensure_project_discussion(self):
+        if not self.env.su:
+            raise AccessError(
+                _("Discussion provisioning requires "
+                  "the internal project service.")
+            )
+
+        self.env[
+            "project.security.guard"
+        ]._acquire()
+
+        Channel = self.env[
+            "discuss.channel"
+        ].sudo().with_context(
+            {},
+            _pc_discussion_sync=_DISCUSSION_SYNC_TOKEN,
+            install_mode=True,
+        )
+
+        result = Channel.browse()
+
+        for workspace in self:
+            existing = Channel.search([
+                ("workspace_id", "=", workspace.id),
+            ], limit=1)
+
+            if existing:
+                result |= existing
+                continue
+
+            channel = Channel.create({
+                "name": (
+                    f"{workspace.code} — {workspace.name}"
+                ),
+                "channel_type": "group",
+                "workspace_id": workspace.id,
+            })
+
+            result |= channel
+
+        return result
+
+
+
+    def _sync_project_discussion_members(self):
+        if not self.env.su:
+            raise AccessError(
+                _("Discussion synchronization requires "
+                  "the internal project service.")
+            )
+
+        self.env[
+            "project.security.guard"
+        ]._acquire()
+
+        Security = self.env[
+            "project.communication.security"
+        ]
+
+        ChannelMember = self.env[
+            "discuss.channel.member"
+        ].sudo().with_context(
+            {},
+            _pc_discussion_sync=_DISCUSSION_SYNC_TOKEN,
+        )
+
+        for workspace in self:
+            channel = (
+                workspace._ensure_project_discussion()
+            )
+
+            eligible_partners = (
+                Security._eligible_partners(workspace)
+            )
+
+            current_members = ChannelMember.search([
+                ("channel_id", "=", channel.id),
+            ])
+
+            invalid_members = current_members.filtered(
+                lambda member: (
+                    member.guest_id
+                    or member.partner_id.id
+                    not in eligible_partners.ids
+                )
+            )
+
+            if invalid_members:
+                invalid_members.unlink()
+
+            remaining_members = (
+                current_members - invalid_members
+            )
+
+            missing_partners = (
+                eligible_partners
+                - remaining_members.partner_id
+            )
+
+            if missing_partners:
+                ChannelMember.create([
+                    {
+                        "channel_id": channel.id,
+                        "partner_id": partner.id,
+                    }
+                    for partner in missing_partners
+                ])
+
+        return True
+
+
+
+    def _sync_project_discussion_members(self):
+        if not self.env.su:
+            raise AccessError(
+                _("Discussion synchronization requires "
+                  "the internal project service.")
+            )
+
+        self.env[
+            "project.security.guard"
+        ]._acquire()
+
+        Security = self.env[
+            "project.communication.security"
+        ]
+
+        ChannelMember = self.env[
+            "discuss.channel.member"
+        ].sudo().with_context(
+            {},
+            _pc_discussion_sync=_DISCUSSION_SYNC_TOKEN,
+        )
+
+        for workspace in self:
+            channel = (
+                workspace._ensure_project_discussion()
+            )
+
+            eligible_partners = (
+                Security._eligible_partners(workspace)
+            )
+
+            current_members = ChannelMember.search([
+                ("channel_id", "=", channel.id),
+            ])
+
+            invalid_members = current_members.filtered(
+                lambda member: (
+                    member.guest_id
+                    or member.partner_id.id
+                    not in eligible_partners.ids
+                )
+            )
+
+            if invalid_members:
+                invalid_members.unlink()
+
+            remaining_members = (
+                current_members - invalid_members
+            )
+
+            missing_partners = (
+                eligible_partners
+                - remaining_members.partner_id
+            )
+
+            if missing_partners:
+                ChannelMember.create([
+                    {
+                        "channel_id": channel.id,
+                        "partner_id": partner.id,
+                    }
+                    for partner in missing_partners
+                ])
+
+        return True
+
+
+
+
+    def action_open_discussion(self):
+        self.ensure_one()
+        self.check_access("read")
+
+        self.env[
+            "project.communication.security"
+        ]._require_access(self)
+
+        channel = self.env[
+            "discuss.channel"
+        ].search([
+            ("workspace_id", "=", self.id),
+        ], limit=1)
+
+        if not channel:
+            raise AccessError(
+                _("The project discussion "
+                "is not available.")
+            )
+
+        channel.check_access("read")
+
+        action = self.env[
+            "ir.actions.actions"
+        ]._for_xml_id(
+            "mail.action_discuss"
+        )
+
+        action["context"] = {
+            "active_id": channel.id,
+        }
+
+        return action
+
+
 
     def unlink(self):
         raise AccessError(

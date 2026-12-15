@@ -8,3 +8,7 @@ from . import project_security_guard
 from . import identity_security
 from . import project_task_tag
 from . import project_task_item
+from . import communication_security
+from . import discuss_channel
+from . import discuss_channel_member
+from . import mail_message

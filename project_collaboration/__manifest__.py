@@ -28,6 +28,7 @@
         "security/project_record_rules.xml",
         "security/project_workspace_rules.xml",
         "security/project_task_rules.xml",
+        "security/project_discussion_rules.xml",
 
         "data/project_sequence.xml",
         "data/project_task_sequence.xml",
