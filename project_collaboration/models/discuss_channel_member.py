@@ -153,6 +153,28 @@ class DiscussChannelMember(models.Model):
 
         return super().write(vals)
 
+
+    def _rtc_join_call(
+        self,
+        store=None,
+        check_rtc_session_ids=None,
+        camera=False,
+    ):
+        self.ensure_one()
+
+        if self.sudo().channel_id.workspace_id:
+            raise AccessError(
+                _("Voice and video calls are not "
+                "enabled for project discussions.")
+            )
+
+        return super()._rtc_join_call(
+            store=store,
+            check_rtc_session_ids=check_rtc_session_ids,
+            camera=camera,
+        )
+    
+
     def unlink(self):
         protected = self.sudo().filtered(
             lambda member:
