@@ -1,5 +1,5 @@
 
-from odoo import api, models
+from odoo import _, api, models
 from odoo.exceptions import ValidationError
 
 
@@ -101,7 +101,6 @@ class ResGroups(models.Model):
 class ResCompanySecurity(models.Model):
     _inherit = "res.company"
 
-
     def write(self, vals):
         watched_fields = {
             "user_ids",
@@ -135,7 +134,8 @@ class ResCompanySecurity(models.Model):
 
             for company in self:
                 maximum = (
-                    company.sudo().workspace_max_task_depth
+                    company.sudo()
+                    .workspace_max_task_depth
                 )
 
                 invalid_task = Task.search([
@@ -145,7 +145,7 @@ class ResCompanySecurity(models.Model):
 
                 if invalid_task:
                     raise ValidationError(
-                        _( # type: ignore
+                        _(
                             "The maximum hierarchy depth "
                             "cannot be reduced to %(maximum)s "
                             "because existing tasks exceed "

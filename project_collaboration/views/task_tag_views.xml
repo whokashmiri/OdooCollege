@@ -1,3 +1,4 @@
+
 <odoo>
 
     <record id="view_project_task_tag_list"
@@ -14,9 +15,15 @@
                   import="false">
 
                 <field name="name"/>
-                <field name="workspace_id"/>
-                <field name="company_id"/>
-                <field name="color" optional="hide"/>
+
+                <field name="workspace_id"
+                       options="{'no_open': True}"/>
+
+                <field name="company_id"
+                       options="{'no_open': True}"/>
+
+                <field name="color"
+                       optional="hide"/>
 
             </list>
 
@@ -39,28 +46,26 @@
 
                 <sheet>
 
+                    <field name="can_manage_tag"
+                           invisible="True"/>
+
                     <group>
 
-                        <field name="name"/>
-                        <field name="parent_task_id"
-                            domain="[('workspace_id', '=', workspace_id), ('id', '!=', id), ('state', 'not in', ['completed', 'cancelled'])]"
-                            options="{'no_create': True, 'no_open': True}"
-                            readonly="id and (not can_manage_task or not can_update_task)"/>
+                        <field name="name"
+                               readonly="id and not can_manage_tag"/>
 
                         <field name="workspace_id"
-                                domain="[('is_task_creation_candidate', '=', True)]"
+                               domain="[('is_task_creation_candidate', '=', True)]"
                                readonly="id"
                                options="{'no_create': True, 'no_open': True}"/>
 
                         <field name="company_id"
-                               readonly="True"/>
-                        <field name="assigned_user_ids"
-                                widget="many2many_tags"
-                                domain="[('id', 'in', available_assignee_ids)]"
-                                options="{'no_create': True, 'no_open': True}"
-                                readonly="id and (not can_manage_task or not can_update_task)"/>
+                               readonly="True"
+                               options="{'no_open': True}"/>
 
-                        <field name="color"/>
+                        <field name="color"
+                               widget="color_picker"
+                               readonly="id and not can_manage_tag"/>
 
                     </group>
 

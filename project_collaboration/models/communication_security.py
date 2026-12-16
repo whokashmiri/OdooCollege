@@ -2,6 +2,9 @@
 from odoo import _, api, models
 from odoo.exceptions import AccessError, ValidationError
 
+_DISCUSSION_SYNC_TOKEN = object()
+_DISCUSSION_POST_TOKEN = object()
+
 
 class ProjectCommunicationSecurity(models.AbstractModel):
     _name = "project.communication.security"

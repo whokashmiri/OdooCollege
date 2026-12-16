@@ -235,6 +235,8 @@ class ProjectTaskItem(models.Model):
         string="All Descendants",
         compute="_compute_descendant_task_count",
         compute_sudo=False,
+        store=False,
+        recursive=True,
     )
 
     state = fields.Selection(
@@ -532,8 +534,16 @@ class ProjectTaskItem(models.Model):
         "workspace_id",
         "workspace_id.state",
         "workspace_id.active",
+        "workspace_id.company_id.active",
+        "workspace_id.company_id.collaboration_enabled",
+        "workspace_id.member_ids.state",
+        "workspace_id.member_ids.role",
+        "workspace_id.member_ids.user_id",
         "assigned_user_ids",
         "state",
+        "parent_task_id",
+        "parent_task_id.state",
+        "parent_path",
     )
     @api.depends_context("uid", "company")
     def _compute_task_permissions(self):
@@ -690,6 +700,8 @@ class ProjectTaskItem(models.Model):
 
         return "member"
 
+
+
     @api.model
     def _resolve_relation_commands(
         self,
@@ -728,10 +740,15 @@ class ProjectTaskItem(models.Model):
 
             operation, record_id, payload = command
 
-            if type(operation) is not int:
+            if (
+                not isinstance(operation, int)
+                or isinstance(operation, bool)
+            ):
                 raise ValidationError(
                     _("Invalid relational operation.")
                 )
+
+            operation = int(operation)
 
             if operation == Command.SET:
                 if not isinstance(payload, (tuple, list)):
@@ -765,6 +782,7 @@ class ProjectTaskItem(models.Model):
                 )
 
         return sorted(result)
+
 
     @api.model
     def _check_assignee_eligibility(
@@ -1793,6 +1811,7 @@ class ProjectTaskItem(models.Model):
         "workspace_id",
         "workspace_id.state",
         "workspace_id.active",
+        "workspace_id.company_id.active",
         "workspace_id.company_id.collaboration_enabled",
         "workspace_id.member_ids.state",
         "workspace_id.member_ids.role",
@@ -1803,6 +1822,10 @@ class ProjectTaskItem(models.Model):
         "parent_task_id.state",
         "parent_path",
         "child_task_ids",
+        "child_task_ids.state",
+        "descendant_task_count",
+        "can_manage_task",
+        "can_update_task",
     )
     @api.depends_context("uid", "company")
     def _compute_workflow_buttons(self):

@@ -186,6 +186,7 @@ class TestDiscussionSecurity(
             )
         )
 
+
     def test_10_revoked_author_loses_history(self):
         message = self._post(
             self.member,
@@ -202,8 +203,31 @@ class TestDiscussionSecurity(
             "Communication revocation test",
         )
 
-        self.assertTrue(
-            message.sudo().exists()
+        membership = self.env[
+            "project.workspace.member"
+        ].sudo().search([
+            ("workspace_id", "=", self.project_a.id),
+            ("user_id", "=", self.member.id),
+        ], limit=1)
+
+        self.assertTrue(membership)
+
+        self.assertEqual(
+            membership.state,
+            "suspended",
+        )
+
+        Security = self.env[
+            "project.communication.security"
+        ]
+
+        eligible_users = Security._eligible_users(
+            self.project_a
+        )
+
+        self.assertNotIn(
+            self.member.id,
+            eligible_users.ids,
         )
 
         self.assertFalse(
@@ -216,6 +240,11 @@ class TestDiscussionSecurity(
                 ),
             ])
         )
+
+        self.assertTrue(
+            message.sudo().exists()
+        )
+
 
         revoked_message = self._as_user(
             message,
@@ -236,6 +265,45 @@ class TestDiscussionSecurity(
                 ("id", "=", message.id),
             ])
         )
+
+
+        Channel = self._as_user(
+            self.Channel,
+            self.member,
+        )
+
+        self.assertFalse(
+            Channel.search([
+                ("id", "=", self.channel.id),
+            ])
+        )
+
+        revoked_channel = self._as_user(
+            self.channel,
+            self.member,
+        )
+
+        self._reject(
+            lambda: revoked_channel.read(["name"])
+        )
+
+        self._reject(
+            lambda: self._post(
+                self.member,
+                "Unauthorized message after suspension",
+            )
+        )
+
+        manager_message = self._as_user(
+            message,
+            self.manager,
+        )
+
+        self.assertIn(
+            "Former author private message",
+            manager_message.read(["body"])[0]["body"],
+        )
+
 
     def test_11_message_owner_forgery_denied(self):
         Message = self._as_user(

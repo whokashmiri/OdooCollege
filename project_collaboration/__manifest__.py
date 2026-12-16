@@ -1,6 +1,6 @@
 {
     "name": "Project Collaboration",
-    "version": "19.0.1.7.1",
+    "version": "19.0.1.8.0",
     "summary": (
         "Secure multi-company project management "
         "and collaboration"
@@ -18,6 +18,7 @@
     "depends": [
         "base",
         "web",
+        "mail"
     ],
 
     "data": [

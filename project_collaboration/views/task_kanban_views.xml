@@ -23,14 +23,17 @@
                     group_edit="false"
                     group_delete="false">
 
-                <field name="state"/>
-                <field name="priority"/>
-                <field name="is_overdue"/>
-                <field name="is_due_soon"/>
-                <field name="can_manage_task"/>
-                <field name="can_update_task"/>
-                <field name="child_task_count"/>
-                <field name="parent_task_id"/>
+                    <field name="state"/>
+                    <field name="priority"/>
+                    <field name="is_overdue"/>
+                    <field name="is_due_soon"/>
+                    <field name="can_manage_task"/>
+                    <field name="can_update_task"/>
+                    <field name="can_start_task"/>
+                    <field name="can_close_task"/>
+                    <field name="actual_start"/>
+                    <field name="child_task_count"/>
+                    <field name="parent_task_id"/>
 
                 <templates>
 
@@ -132,15 +135,12 @@
                                 Approve
 
                             </button>
-
                             <button name="action_workflow"
                                     type="object"
                                     context="{'task_target_state': 'in_progress'}"
                                     class="btn btn-primary btn-sm"
-                                    t-if="record.can_update_task.raw_value and ['to_do', 'blocked'].includes(record.state.raw_value)">
-
+                                    t-if="record.can_start_task.raw_value and ['to_do', 'blocked'].includes(record.state.raw_value)">
                                 Start
-
                             </button>
 
                             <button name="action_workflow"
@@ -158,8 +158,7 @@
                                     context="{'task_target_state': 'completed'}"
                                     confirm="Approve this task as completed?"
                                     class="btn btn-primary btn-sm"
-                                    t-if="record.can_manage_task.raw_value and record.state.raw_value == 'in_review'">
-
+                                    t-if="record.can_close_task.raw_value and record.actual_start.raw_value and record.state.raw_value == 'in_review'">
                                 Complete
 
                             </button>

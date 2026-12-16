@@ -241,6 +241,7 @@ class ProjectWorkspaceMember(models.Model):
                 membership.role,
             )
 
+
     @api.model_create_multi
     def create(self, vals_list):
         if not self.env.su:
@@ -248,6 +249,10 @@ class ProjectWorkspaceMember(models.Model):
                 _("Use the controlled project "
                   "membership invitation operation.")
             )
+
+        self.env[
+            "project.security.guard"
+        ]._acquire()
 
         now = fields.Datetime.now()
         prepared = []
@@ -260,16 +265,29 @@ class ProjectWorkspaceMember(models.Model):
                 self.env.uid,
             )
 
-            values.setdefault("invited_at", now)
+            values.setdefault(
+                "invited_at",
+                now,
+            )
 
             if values.get("state") == "active":
-                values.setdefault("joined_at", now)
+                values.setdefault(
+                    "joined_at",
+                    now,
+                )
 
             prepared.append(values)
 
-        return super().create(prepared)
+        memberships = super().create(prepared)
+
+        memberships.workspace_id.sudo() \
+            ._sync_project_discussion_members()
+
+        return memberships
+
 
     
+
     def write(self, vals):
         if not self.env.su:
             raise AccessError(
@@ -318,7 +336,11 @@ class ProjectWorkspaceMember(models.Model):
                         user_id=membership.user_id.id,
                     )
 
+            self.workspace_id.sudo() \
+                ._sync_project_discussion_members()
+
         return result
+
 
 
     def unlink(self):

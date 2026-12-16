@@ -358,6 +358,28 @@ class DiscussChannel(models.Model):
 
 
 
+    def _message_update_content(
+        self,
+        message,
+        /,
+        *,
+        partner_ids=None,
+        **kwargs,
+    ):
+        if self._pc_protected_channels():
+            raise AccessError(
+                _("Protected project messages "
+                "cannot be edited.")
+            )
+
+        return super()._message_update_content(
+            message,
+            partner_ids=partner_ids,
+            **kwargs,
+        )
+
+
+
     
     def _notify_thread(
         self,
@@ -407,5 +429,35 @@ class DiscussChannel(models.Model):
             )
 
         return []
+
+
+    @api.model
+    def _get_thread_with_access(
+        self,
+        thread_id,
+        *,
+        mode="read",
+        **kwargs,
+    ):
+        channel = self.sudo().browse(
+            thread_id
+        ).exists()
+
+        if channel and channel.workspace_id:
+            Security = self.env[
+                "project.communication.security"
+            ].sudo(False)
+
+            if not Security._has_access(
+                channel.workspace_id,
+                posting=mode != "read",
+            ):
+                return self.browse()
+
+        return super()._get_thread_with_access(
+            thread_id,
+            mode=mode,
+            **kwargs,
+        )
 
 

@@ -2225,17 +2225,7 @@ class ProjectWorkspace(models.Model):
 
         channel.check_access("read")
 
-        action = self.env[
-            "ir.actions.actions"
-        ]._for_xml_id(
-            "mail.action_discuss"
-        )
-
-        action["context"] = {
-            "active_id": channel.id,
-        }
-
-        return action
+        return channel._get_access_actions()
 
 
 
