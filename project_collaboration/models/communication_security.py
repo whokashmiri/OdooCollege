@@ -154,3 +154,40 @@ class ProjectCommunicationSecurity(models.AbstractModel):
                 workspace_ids.append(workspace.id)
 
         return workspace_ids
+
+    @api.model
+    def _can_access_channel(
+        self,
+        channel,
+        *,
+        posting=False,
+    ):
+        channel.ensure_one()
+
+        workspace = channel.sudo().workspace_id
+
+        if not workspace:
+            return True
+
+        return self._has_access(
+            workspace,
+            posting=posting,
+        )
+
+    @api.model
+    def _require_channel_access(
+        self,
+        channel,
+        *,
+        posting=False,
+    ):
+        if not self._can_access_channel(
+            channel,
+            posting=posting,
+        ):
+            raise AccessError(
+                self.env._(
+                    "You are not authorized to access "
+                    "this project discussion."
+                )
+            )

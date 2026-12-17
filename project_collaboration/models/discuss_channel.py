@@ -4,6 +4,7 @@ from odoo.exceptions import AccessError
 from markupsafe import Markup, escape
 from odoo.tools import html2plaintext
 from odoo.addons.mail.tools.discuss import Store
+from odoo.fields import Domain
 
 from .communication_security import (
     _DISCUSSION_SYNC_TOKEN,
@@ -257,6 +258,7 @@ class DiscussChannel(models.Model):
 
 
     
+
     def message_post(
         self,
         *,
@@ -273,22 +275,48 @@ class DiscussChannel(models.Model):
                 **kwargs,
             )
 
-        self.env[
+        channel = self.sudo(False)
+
+        channel.env[
             "project.security.guard"
         ]._acquire()
 
-        self._pc_require_access(posting=True)
+        channel._pc_require_access(
+            posting=True
+        )
+
+        channel.check_access("read")
 
         if message_type != "comment":
             raise AccessError(
-                _("Only ordinary project discussion "
-                  "comments are currently supported.")
+                self.env._(
+                    "Only ordinary project discussion "
+                    "comments are currently supported."
+                )
             )
 
         if partner_ids:
             raise AccessError(
-                _("Rich mentions are not enabled yet.")
+                self.env._(
+                    "Rich mentions are not enabled yet."
+                )
             )
+
+        values = dict(kwargs)
+
+        for field_name in (
+            "attachment_ids",
+            "attachments",
+        ):
+            if values.get(field_name):
+                raise AccessError(
+                    self.env._(
+                        "Attachments are disabled in "
+                        "protected project discussions."
+                    )
+                )
+
+            values.pop(field_name, None)
 
         allowed = {
             "body",
@@ -296,53 +324,87 @@ class DiscussChannel(models.Model):
             "subtype_xmlid",
         }
 
-        if set(kwargs) - allowed:
+        if set(values) - allowed:
             raise AccessError(
-                _("Unsupported protected discussion "
-                  "message parameters.")
+                self.env._(
+                    "Unsupported protected discussion "
+                    "message parameters."
+                )
             )
 
-        body = kwargs.get("body") or ""
+        if values.get("subtype_xmlid") not in (
+            None,
+            False,
+            "mail.mt_comment",
+        ):
+            raise AccessError(
+                self.env._(
+                    "Unsupported project message subtype."
+                )
+            )
+
+        body = values.get("body") or ""
 
         if not isinstance(body, str):
             raise AccessError(
-                _("Invalid message content.")
+                self.env._(
+                    "Invalid message content."
+                )
             )
 
         text = html2plaintext(body).strip()
 
         if not text or len(text) > 10000:
             raise AccessError(
-                _("A message must contain between "
-                  "1 and 10000 characters.")
+                self.env._(
+                    "A message must contain between "
+                    "1 and 10000 characters."
+                )
             )
 
-        parent_id = kwargs.get("parent_id")
+        parent_id = values.get("parent_id")
 
         if parent_id:
-            parent = self.env[
+            if (
+                not isinstance(parent_id, int)
+                or isinstance(parent_id, bool)
+                or parent_id <= 0
+            ):
+                raise AccessError(
+                    self.env._(
+                        "Invalid reply reference."
+                    )
+                )
+
+            parent = channel.env[
                 "mail.message"
             ].sudo().browse(parent_id).exists()
 
             if (
                 not parent
                 or parent.model != "discuss.channel"
-                or parent.res_id != self.id
+                or parent.res_id != channel.id
+                or parent.pc_workspace_id
+                    != channel.sudo().workspace_id
             ):
                 raise AccessError(
-                    _("The reply must belong to "
-                      "the same discussion.")
+                    self.env._(
+                        "The reply must belong to "
+                        "the same discussion."
+                    )
                 )
 
-        channel = self.sudo(False).with_context(
-            {
-                "allowed_company_ids":
-                    self.env.companies.ids,
-                "_pc_discussion_post":
-                    _DISCUSSION_POST_TOKEN,
-                "mail_post_autofollow": False,
-            }
-        )
+            parent.sudo(False).check_access(
+                "read"
+            )
+
+        channel = channel.with_context({
+            "allowed_company_ids":
+                channel.env.companies.ids,
+            "_pc_discussion_post":
+                _DISCUSSION_POST_TOKEN,
+            "mail_post_autofollow": False,
+        })
 
         return super(
             DiscussChannel,
@@ -355,7 +417,6 @@ class DiscussChannel(models.Model):
             message_type="comment",
             subtype_xmlid="mail.mt_comment",
         )
-
 
 
     def _message_update_content(
@@ -378,6 +439,8 @@ class DiscussChannel(models.Model):
             **kwargs,
         )
 
+
+    
 
 
     
@@ -439,18 +502,22 @@ class DiscussChannel(models.Model):
         mode="read",
         **kwargs,
     ):
-        channel = self.sudo().browse(
-            thread_id
-        ).exists()
+        channel_su = (
+            self.sudo()
+            .browse(thread_id)
+            .exists()
+        )
 
-        if channel and channel.workspace_id:
+        if (
+            channel_su
+            and channel_su.workspace_id
+        ):
             Security = self.env[
                 "project.communication.security"
             ].sudo(False)
 
             if not Security._has_access(
-                channel.workspace_id,
-                posting=mode != "read",
+                channel_su.workspace_id
             ):
                 return self.browse()
 
@@ -458,6 +525,54 @@ class DiscussChannel(models.Model):
             thread_id,
             mode=mode,
             **kwargs,
+        )
+
+
+
+    @api.model
+    def _search(
+        self,
+        domain,
+        offset=0,
+        limit=None,
+        order=None,
+        *,
+        active_test=True,
+        bypass_access=False,
+    ):
+        if not self.env.su and not bypass_access:
+            Security = self.env[
+                "project.communication.security"
+            ]
+
+            workspace_ids = (
+                Security._accessible_workspace_ids()
+            )
+
+            project_domain = Domain.OR([
+                Domain(
+                    "workspace_id",
+                    "=",
+                    False,
+                ),
+                Domain(
+                    "workspace_id",
+                    "in",
+                    workspace_ids,
+                ),
+            ])
+
+            domain = (
+                Domain(domain) & project_domain
+            )
+
+        return super()._search(
+            domain,
+            offset=offset,
+            limit=limit,
+            order=order,
+            active_test=active_test,
+            bypass_access=bypass_access,
         )
 
 

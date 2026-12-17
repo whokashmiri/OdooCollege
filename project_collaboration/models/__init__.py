@@ -12,3 +12,5 @@ from . import communication_security
 from . import discuss_channel
 from . import discuss_channel_member
 from . import mail_message
+from . import mail_message_reaction
+from . import discuss_channel_final_security

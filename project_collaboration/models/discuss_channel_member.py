@@ -1,6 +1,7 @@
 
 from odoo import _, api, models
 from odoo.exceptions import AccessError
+from odoo.fields import Domain
 
 from .communication_security import (
     _DISCUSSION_SYNC_TOKEN,
@@ -160,20 +161,111 @@ class DiscussChannelMember(models.Model):
         check_rtc_session_ids=None,
         camera=False,
     ):
-        self.ensure_one()
-
-        if self.sudo().channel_id.workspace_id:
+        if self.sudo().filtered(
+            lambda member:
+                member.channel_id.workspace_id
+        ):
             raise AccessError(
-                _("Voice and video calls are not "
-                "enabled for project discussions.")
+                self.env._(
+                    "Voice and video calls are "
+                    "disabled in project discussions."
+                )
             )
 
         return super()._rtc_join_call(
             store=store,
-            check_rtc_session_ids=check_rtc_session_ids,
+            check_rtc_session_ids=(
+                check_rtc_session_ids
+            ),
             camera=camera,
         )
+
+
+    @api.model
+    def _search(
+        self,
+        domain,
+        offset=0,
+        limit=None,
+        order=None,
+        *,
+        active_test=True,
+        bypass_access=False,
+    ):
+        if not self.env.su and not bypass_access:
+            Security = self.env[
+                "project.communication.security"
+            ]
+
+            workspace_ids = (
+                Security._accessible_workspace_ids()
+            )
+
+            project_domain = Domain.OR([
+                Domain(
+                    "channel_id.workspace_id", "=", False,
+                ),
+                Domain(
+                    "channel_id.workspace_id", "in", workspace_ids,
+                ),
+            ])
+
+            domain = (
+                Domain(domain) & project_domain
+            )
+
+        return super()._search(
+            domain,
+            offset=offset,
+            limit=limit,
+            order=order,
+            active_test=active_test,
+            bypass_access=bypass_access,
+        )
     
+
+
+    def _check_access(self, operation):
+        result = super()._check_access(
+            operation
+        )
+
+        if self.env.su or not self:
+            return result
+
+        Security = self.env[
+            "project.communication.security"
+        ]
+
+        forbidden = self.browse()
+
+        for member in self:
+            channel = member.sudo().channel_id
+
+            workspace = channel.workspace_id
+
+            if not workspace:
+                continue
+
+            if not Security._has_access(
+                workspace
+            ):
+                forbidden |= member
+
+        if not forbidden: return result
+
+        if result: forbidden |= result[0]
+
+        error_message = self.env._(
+            "Access to protected project "
+            "discussion participants is denied."
+        )
+
+        return (
+            forbidden,
+            lambda: AccessError(error_message),
+        )
+
 
     def unlink(self):
         protected = self.sudo().filtered(

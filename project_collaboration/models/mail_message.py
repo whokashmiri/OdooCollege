@@ -185,22 +185,28 @@ class MailMessage(models.Model):
         **kwargs,
     ):
         if not self.env.su and not bypass_access:
-            workspace_ids = self.env[
+            Security = self.env[
                 "project.communication.security"
-            ]._accessible_workspace_ids()
+            ]
 
-            domain = Domain(domain) & (
+            workspace_ids = (
+                Security._accessible_workspace_ids()
+            )
+
+            project_domain = Domain.OR([
                 Domain(
                     "pc_workspace_id",
                     "=",
                     False,
-                )
-                | Domain(
+                ),
+                Domain(
                     "pc_workspace_id",
                     "in",
                     workspace_ids,
-                )
-            )
+                ),
+            ])
+
+            domain = Domain(domain) & project_domain
 
         return super()._search(
             domain,
@@ -214,7 +220,7 @@ class MailMessage(models.Model):
     def _check_access(self, operation):
         result = super()._check_access(operation)
 
-        if self.env.su:
+        if self.env.su or not self:
             return result
 
         Security = self.env[
@@ -223,13 +229,14 @@ class MailMessage(models.Model):
 
         forbidden = self.browse()
 
-        for message in self.sudo():
-            workspace = message.pc_workspace_id
+        for message in self:
+            workspace = message.sudo().pc_workspace_id
 
-            if workspace and not Security._has_access(
-                workspace
-            ):
-                forbidden |= self.browse(message.id)
+            if not workspace:
+                continue
+
+            if not Security._has_access(workspace):
+                forbidden |= message
 
         if not forbidden:
             return result
@@ -237,13 +244,44 @@ class MailMessage(models.Model):
         if result:
             forbidden |= result[0]
 
+        error_message = self.env._(
+            "Protected project message access "
+            "has been denied."
+        )
+
         return (
             forbidden,
-            lambda: AccessError(
-                _("Protected project message access "
-                  "has been denied.")
-            ),
+            lambda: AccessError(error_message),
         )
+
+
+    def _message_reaction(
+        self,
+        content,
+        action,
+        partner,
+        guest,
+        store,
+    ):
+        if self.sudo().filtered(
+            lambda message:
+                bool(message.pc_workspace_id)
+        ):
+            raise AccessError(
+                self.env._(
+                    "Reactions are disabled on "
+                    "protected project messages."
+                )
+            )
+
+        return super()._message_reaction(
+            content,
+            action,
+            partner,
+            guest,
+            store,
+        )
+
 
     @api.model
     def _get_with_access(

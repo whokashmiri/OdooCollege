@@ -1136,18 +1136,20 @@ class ProjectTaskItem(models.Model):
                     )
 
 
+
             if "parent_task_id" in values:
                 parent = task._get_validated_parent(
-                task.workspace_id,
-                values["parent_task_id"],
-                moving_task=task,
-            )
+                    task.workspace_id,
+                    values["parent_task_id"],
+                    moving_task=task,
+                )
 
-            task._check_subtree_move(parent)
+                task._check_subtree_move(parent)
 
-            values["parent_task_id"] = (
-                parent.id if parent else False
-            )
+                values["parent_task_id"] = (
+                    parent.id if parent else False
+                )
+
 
             if "name" in values:
                 name = values["name"]
