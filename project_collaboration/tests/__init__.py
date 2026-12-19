@@ -16,3 +16,5 @@ from . import test_discussion_security
 from . import test_discussion_hardening
 from . import test_discussion_http
 from . import test_discussion_final_http
+from . import test_task_communication_security
+from . import test_task_chatter_foundation

@@ -69,7 +69,9 @@ MEMBER_TRANSITIONS = {
 
 class ProjectTaskItem(models.Model):
     _name = "project.task.item"
+    _inherit = ["mail.thread",]
     _description = "Project Task"
+    _mail_post_access = "write"
     _order = "id desc"
     _rec_name = "name"
     _check_company_auto = True
@@ -871,9 +873,12 @@ class ProjectTaskItem(models.Model):
 
 
 
-
+    @api.model
     @api.model_create_multi
     def create(self, vals_list):
+        self = self.with_context(
+            tracking_disable=True,
+        )
         self.check_access("create")
 
         self.env[
@@ -1033,6 +1038,10 @@ class ProjectTaskItem(models.Model):
 
 
     def write(self, vals):
+
+        self = self.with_context(
+            tracking_disable=True,
+        )
         self.check_access("write")
 
         self.env[
@@ -1294,6 +1303,9 @@ class ProjectTaskItem(models.Model):
 
 
     def action_transition(self, target_state):
+        self = self.with_context(
+            tracking_disable=True,
+        )
         self.ensure_one()
         self.check_access("write")
 
@@ -1430,7 +1442,10 @@ class ProjectTaskItem(models.Model):
                   "authority is required.")
             )
 
-        tasks = self.with_context({}).search([
+        tasks = self.with_context(
+            {},
+            tracking_disable=True,
+            ).search([
             ("workspace_id", "=", workspace_id),
             ("assigned_user_ids", "in", [user_id]),
         ])

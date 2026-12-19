@@ -1,0 +1,94 @@
+<odoo>
+
+<record id="rule_pc_task_message_disabled"
+        model="ir.rule">
+
+    <field name="name">
+        Task Messages: Protected Ownership Required
+    </field>
+
+    <field name="model_id"
+           ref="mail.model_mail_message"/>
+
+    <field name="domain_force">
+        [
+            '|',
+            ('model', '!=', 'project.task.item'),
+            ('pc_workspace_id', '!=', False)
+        ]
+    </field>
+
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+
+</record>
+
+
+    <record id="rule_pc_task_followers_disabled"
+            model="ir.rule">
+
+        <field name="name">
+            Task Followers: Temporary Access Restriction
+        </field>
+
+        <field name="model_id"
+               ref="mail.model_mail_followers"/>
+
+        <field name="domain_force">
+            [('res_model', '!=', 'project.task.item')]
+        </field>
+
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+
+    </record>
+
+
+    <record id="rule_pc_task_attachments_disabled"
+            model="ir.rule">
+
+        <field name="name">
+            Task Attachments: Temporary Access Restriction
+        </field>
+
+        <field name="model_id"
+               ref="base.model_ir_attachment"/>
+
+        <field name="domain_force">
+            [('res_model', '!=', 'project.task.item')]
+        </field>
+
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+
+    </record>
+
+
+    <record id="rule_pc_task_activities_disabled"
+            model="ir.rule">
+
+        <field name="name">
+            Task Activities: Temporary Access Restriction
+        </field>
+
+        <field name="model_id"
+               ref="mail.model_mail_activity"/>
+
+        <field name="domain_force">
+            [('res_model', '!=', 'project.task.item')]
+        </field>
+
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+
+    </record>
+
+</odoo>

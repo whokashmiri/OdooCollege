@@ -14,3 +14,6 @@ from . import discuss_channel_member
 from . import mail_message
 from . import mail_message_reaction
 from . import discuss_channel_final_security
+from . import task_communication_security
+from . import task_chatter_foundation
+from . import task_message_delivery_gate
