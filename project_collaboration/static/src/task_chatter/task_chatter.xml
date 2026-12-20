@@ -1,0 +1,322 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<templates xml:space="preserve">
+
+    <t t-name="project_collaboration.ProtectedTaskChatter">
+
+        <div t-if="current"
+             class="o_pc_task_chatter p-3 w-100">
+
+            <!-- Chatter header -->
+
+            <div class="d-flex align-items-center justify-content-between mb-3">
+
+                <h5 class="mb-0">
+
+                    <i class="fa fa-comments-o me-2"/>
+
+                    Task Discussion
+
+                </h5>
+
+                <button type="button"
+                        class="btn btn-secondary btn-sm o_pc_chatter_refresh"
+                        t-on-click="refresh"
+                        t-att-disabled="state.busy">
+
+                    <i class="fa fa-refresh me-1"/>
+
+                    Refresh
+
+                </button>
+
+            </div>
+
+
+            <!-- Authorization and connection error -->
+
+            <div t-if="state.phase === 'unavailable'"
+                 class="alert alert-warning o_pc_chatter_unavailable"
+                 role="alert">
+
+                <i class="fa fa-lock me-2"/>
+
+                <t t-out="state.error"/>
+
+            </div>
+
+
+            <!-- Loading status -->
+
+            <div t-elif="state.phase === 'loading' or state.phase === 'idle'"
+                 class="text-muted text-center py-4">
+
+                <i class="fa fa-spinner fa-spin me-2"/>
+
+                Loading discussion...
+
+            </div>
+
+
+            <!-- Authorized discussion -->
+
+            <t t-elif="state.phase === 'ready'">
+
+                <!-- Other validation errors -->
+
+                <div t-if="state.error"
+                     class="alert alert-warning"
+                     role="alert">
+
+                    <t t-out="state.error"/>
+
+                </div>
+
+
+                <!-- Search -->
+
+                <div class="d-flex gap-2 mb-3">
+
+                    <input type="search"
+                           class="form-control o_pc_chatter_search_input"
+                           placeholder="Search messages..."
+                           maxlength="256"
+                           aria-label="Search task messages"
+                           t-model="state.searchInput"
+                           t-on-keydown="onSearchKeydown"
+                           t-att-disabled="state.busy"/>
+
+                    <button type="button"
+                            class="btn btn-secondary o_pc_chatter_search"
+                            t-on-click="search"
+                            t-att-disabled="state.busy"
+                            title="Search messages">
+
+                        <i class="fa fa-search"/>
+
+                    </button>
+
+                    <button t-if="state.searchTerm"
+                            type="button"
+                            class="btn btn-secondary o_pc_chatter_clear_search"
+                            t-on-click="clearSearch"
+                            t-att-disabled="state.busy">
+
+                        Clear
+
+                    </button>
+
+                </div>
+
+
+                <!-- Active search information -->
+
+                <div t-if="state.searchTerm"
+                     class="text-muted small mb-3">
+
+                    Search results for:
+
+                    <strong t-out="state.searchTerm"/>
+
+                </div>
+
+
+                <!-- Authorized message composer -->
+
+                <div t-if="canPost"
+                     class="o_pc_chatter_composer border rounded p-3 mb-3">
+
+                    <!-- Reply context -->
+
+                    <div t-if="state.parentId"
+                         class="o_pc_chatter_reply_context d-flex justify-content-between align-items-center bg-light rounded p-2 mb-2">
+
+                        <span class="small">
+
+                            <i class="fa fa-reply me-2"/>
+
+                            Replying to message
+
+                            <strong t-out="state.parentId"/>
+
+                        </span>
+
+                        <button type="button"
+                                class="btn btn-sm btn-secondary"
+                                t-on-click="cancelReply"
+                                t-att-disabled="state.busy"
+                                title="Cancel reply">
+
+                            <i class="fa fa-times"/>
+
+                        </button>
+
+                    </div>
+
+
+                    <!-- Plain text input -->
+
+                    <textarea class="form-control o_pc_chatter_draft"
+                              rows="3"
+                              maxlength="10000"
+                              placeholder="Write a project message..."
+                              aria-label="Task message"
+                              t-model="state.draft"
+                              t-att-disabled="state.busy"/>
+
+
+                    <!-- Submit message -->
+
+                    <div class="d-flex align-items-center justify-content-between mt-2">
+
+                        <small class="text-muted">
+
+                            <t t-out="state.draft.length"/>
+
+                            / 10000
+
+                        </small>
+
+                        <button type="button"
+                                class="btn btn-primary o_pc_chatter_send"
+                                t-on-click="send"
+                                t-att-disabled="!canSend">
+
+                            <i t-if="state.busy"
+                               class="fa fa-spinner fa-spin me-1"/>
+
+                            <i t-else=""
+                               class="fa fa-paper-plane me-1"/>
+
+                            Send
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <!-- History-only mode -->
+
+                <div t-else=""
+                     class="alert alert-info o_pc_chatter_readonly">
+
+                    <i class="fa fa-lock me-2"/>
+
+                    This discussion is read-only.
+
+                </div>
+
+
+                <!-- Older message pagination -->
+
+                <div t-if="state.more"
+                     class="text-center mb-3">
+
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm o_pc_chatter_load_older"
+                            t-on-click="loadOlder"
+                            t-att-disabled="state.busy">
+
+                        <i class="fa fa-history me-1"/>
+
+                        Load older messages
+
+                    </button>
+
+                </div>
+
+
+                <!-- Message history -->
+
+                <div class="o_pc_chatter_messages">
+
+                    <!-- Empty history -->
+
+                    <div t-if="!state.messageIds.length"
+                         class="text-muted text-center py-4">
+
+                        <t t-if="state.searchTerm">
+
+                            No matching messages.
+
+                        </t>
+
+                        <t t-else="">
+
+                            No messages yet.
+
+                        </t>
+
+                    </div>
+
+
+                    <!-- Existing authorized messages -->
+
+                    <t t-foreach="state.messageIds"
+                       t-as="messageId"
+                       t-key="messageId">
+
+                        <t t-set="message"
+                           t-value="getMessage(messageId)"/>
+
+                        <div t-if="message and thread"
+                             class="o_pc_chatter_message border-bottom mb-2 pb-2"
+                             t-att-data-message-id="messageId">
+
+                            <!-- Authorized reply metadata -->
+
+                            <div t-if="state.replyTo[messageId]"
+                                 class="text-muted small ms-5 mb-1">
+
+                                <i class="fa fa-reply me-1"/>
+
+                                In reply to message
+
+                                <t t-out="state.replyTo[messageId]"/>
+
+                            </div>
+
+
+                            <!-- Native Odoo message renderer -->
+
+                            <ProtectedTaskMessage
+                                message="message"
+                                thread="thread"
+                                hasActions="false"
+                                isReadOnly="true"
+                                showDates="true"/>
+
+
+                            <!-- Restricted reply action -->
+
+                            <div t-if="canPost"
+                                 class="ms-5 mt-1">
+
+                                <button type="button"
+                                        class="btn btn-link btn-sm o_pc_chatter_reply"
+                                        t-on-click="() => this.selectReply(messageId)"
+                                        t-att-disabled="state.busy">
+
+                                    <i class="fa fa-reply me-1"/>
+
+                                    Reply
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </t>
+
+                </div>
+
+            </t>
+
+        </div>
+
+    </t>
+
+</templates>

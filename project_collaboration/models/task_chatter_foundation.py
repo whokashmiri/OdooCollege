@@ -234,7 +234,6 @@ class ProjectTaskChatterFoundation(models.Model):
         return self.browse()
 
 
-
 class MailMessageTaskFoundation(models.Model):
 
     _inherit = "mail.message"
@@ -467,15 +466,22 @@ class MailMessageTaskFoundation(models.Model):
                 Security._accessible_workspace_ids()
             )
 
-            tasks = self.env[
-                TASK_MODEL
-            ].search([
-                (
-                    "workspace_id",
-                    "in",
-                    workspace_ids,
-                ),
-            ])
+            Task = self.env[TASK_MODEL]
+
+            tasks = Task.browse()
+
+            if (
+                workspace_ids
+                and Task.browse().has_access("read")
+            ):
+
+                tasks = Task.search([
+                    (
+                        "workspace_id",
+                        "in",
+                        workspace_ids,
+                    ),
+                ])
 
             branches = [
                 Domain(
@@ -630,6 +636,155 @@ class MailMessageTaskFoundation(models.Model):
             thread=thread,
             **kwargs,
         )
+
+
+
+    @api.model
+    def _pc_fetch_task_history(
+        self,
+        task_id,
+        fetch_params=None,
+    ):
+
+        Messages = self.sudo(False)
+        error = Messages.env._(
+            "The requested task discussion "
+            "is not accessible."
+        )
+
+        if (
+            type(task_id) is not int
+            or task_id <= 0
+            or task_id > 2147483647
+        ):
+            raise AccessError(error)
+
+        task = Messages.env[
+            TASK_MODEL
+        ].browse(task_id)
+
+        task._pc_require_task_communication_access(
+            posting=False,
+        )
+
+        if fetch_params is None:
+            fetch_params = {}
+
+        if not isinstance(fetch_params, dict):
+            raise AccessError(error)
+
+        allowed_parameters = {
+            "search_term",
+            "is_notification",
+            "before",
+            "after",
+            "around",
+            "limit",
+        }
+
+        if set(fetch_params) - allowed_parameters:
+            raise AccessError(error)
+
+        params = dict(fetch_params)
+        limit = params.get("limit", 30)
+
+        if (
+            type(limit) is not int
+            or not 1 <= limit <= 100
+        ):
+            raise AccessError(error)
+        params["limit"] = limit
+        search_term = params.get("search_term")
+        if search_term is not None:
+            if (
+                not isinstance(search_term, str)
+                or len(search_term) > 256
+            ):
+                raise AccessError(error)
+
+        notification_filter = params.get(
+            "is_notification"
+        )
+
+        if (
+            notification_filter is not None
+            and type(notification_filter) is not bool
+        ):
+            raise AccessError(error)
+
+        history_domain = Domain.AND([
+            Domain("model", "=", TASK_MODEL),
+            Domain("res_id", "=", task.id),
+            Domain(
+                "pc_workspace_id",
+                "=",
+                task.workspace_id.id,
+            ),
+        ])
+
+        for parameter in (
+            "before",
+            "after",
+            "around",
+        ):
+
+            cursor = params.get(parameter)
+            if cursor is None or cursor is False:
+                params.pop(parameter, None)
+                continue
+            if (
+                type(cursor) is not int
+                or cursor <= 0
+                or cursor > 2147483647
+            ):
+                raise AccessError(error)
+            cursor_exists = Messages.search_count(
+                history_domain
+                & Domain("id", "=", cursor)
+            )
+            if not cursor_exists:
+                raise AccessError(error)
+        result = super(
+            MailMessageTaskFoundation,
+            Messages,
+        )._message_fetch(
+            domain=history_domain,
+            thread=task,
+            **params,
+        )
+
+        messages = result["messages"]
+        messages.check_access("read")
+        result["reply_to"] = {}
+        parent_ids = messages.mapped(
+            "parent_id"
+        ).ids
+
+        if parent_ids:
+            authorized_parents = Messages.search(
+                history_domain
+                & Domain(
+                    "id",
+                    "in",
+                    parent_ids,
+                )
+            )
+            authorized_parent_ids = set(
+                authorized_parents.filtered(
+                    lambda parent:
+                        parent.has_access("read")
+                ).ids
+            )
+
+            result["reply_to"] = {
+
+                str(message.id):
+                    message.parent_id.id
+                for message in messages
+                if message.parent_id.id
+                    in authorized_parent_ids
+            }
+        return result
 
 
 class MailFollowersTaskFoundation(models.Model):

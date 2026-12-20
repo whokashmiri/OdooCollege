@@ -59,6 +59,15 @@
         "views/project_menus.xml",
     ],
 
+    "assets": {
+
+    "web.assets_backend": [
+        "project_collaboration/static/src/task_chatter/task_chatter.js",
+        "project_collaboration/static/src/task_chatter/task_chatter.xml",
+        ],
+
+    },
+
     "installable": True,
     "application": True,
     "auto_install": False,

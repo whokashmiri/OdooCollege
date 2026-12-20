@@ -232,6 +232,7 @@ class TestTaskMessagePosting(
             self.manager,
         )
 
+        # Client cannot post messages.
         with self.assertRaises(AccessError):
 
             self._post(
@@ -243,12 +244,14 @@ class TestTaskMessagePosting(
             self.client,
         )
 
+        # Protected messages cannot appear in client searches.
         self.assertFalse(
             Message.search([
                 ("id", "=", message.id),
             ])
         )
 
+        # Client cannot read a protected message directly.
         with self.assertRaises(AccessError):
 
             Message.browse(
@@ -262,14 +265,12 @@ class TestTaskMessagePosting(
             self.client,
         )
 
-        values = task.read([
-            "message_ids",
-        ])[0]
+        # Client cannot access messages through the task record.
+        with self.assertRaises(AccessError):
 
-        self.assertNotIn(
-            message.id,
-            values["message_ids"],
-        )
+            task.read([
+                "message_ids",
+            ])
 
     def test_07_removed_member_loses_history(self):
 

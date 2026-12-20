@@ -181,6 +181,13 @@
                      <field name="can_close_task"
                             invisible="True"/>
 
+
+                     <field name="pc_can_read_task_chatter"
+                            invisible="1"/>
+
+                     <field name="pc_can_post_task_chatter"
+                            invisible="1"/>
+
                     <widget name="web_ribbon"
                             title="Overdue"
                             bg_color="text-bg-danger"
@@ -432,8 +439,8 @@
                             </div>
 
                             <field name="child_task_ids"
-                            readonly="True"
-                            nolabel="1">
+                                   readonly="True"
+                                   nolabel="1">
 
                             <list create="false"
                                    edit="false"
@@ -462,11 +469,9 @@
 
                     </notebook>
 
-
-
-
-
                 </sheet>
+
+                <chatter/>
 
             </form>
 
