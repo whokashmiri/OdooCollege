@@ -6,6 +6,8 @@ _DISCUSSION_SYNC_TOKEN = object()
 _DISCUSSION_POST_TOKEN = object()
 _TASK_POST_TOKEN = object()
 
+_TASK_ATTACHMENT_CREATE_TOKEN = object()
+
 
 class ProjectCommunicationSecurity(models.AbstractModel):
     _name = "project.communication.security"

@@ -324,6 +324,7 @@ def _task_message_post_values(post_data):
         "partner_ids_mention_token",
         "partner_emails",
         "role_ids",
+        "mention_partner_ids",
     }
 
     if set(post_data) - allowed_fields:
@@ -379,6 +380,9 @@ def _task_message_post_values(post_data):
         "message_type": "comment",
         "subtype_xmlid": "mail.mt_comment",
         "parent_id": parent_id,
+        "mention_partner_ids": post_data.get(
+            "mention_partner_ids",
+        ),
     }
 
 class ProjectThreadController(ThreadController):

@@ -31,6 +31,8 @@
         "security/project_task_rules.xml",
         "security/project_discussion_rules.xml",
         "security/task_chatter_foundation_rules.xml",
+        "security/project_discussion_rules.xml",
+        "security/task_attachment_rules.xml",
 
         "data/project_sequence.xml",
         "data/project_task_sequence.xml",
@@ -64,6 +66,8 @@
     "web.assets_backend": [
         "project_collaboration/static/src/task_chatter/task_chatter.js",
         "project_collaboration/static/src/task_chatter/task_chatter.xml",
+        "project_collaboration/static/src/task_mentions/task_mentions.js",
+        "project_collaboration/static/src/task_mentions/task_mentions.xml",
         ],
 
     },

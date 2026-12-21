@@ -17,3 +17,5 @@ from . import discuss_channel_final_security
 from . import task_communication_security
 from . import task_chatter_foundation
 from . import task_message_delivery_gate
+from . import task_attachment_security
+from . import task_mention_security

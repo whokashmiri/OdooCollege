@@ -22,3 +22,6 @@ from . import test_task_message_posting
 from . import test_task_chatter_http
 from . import test_task_chatter_ui_http
 from . import test_task_chatter_browser
+from . import test_task_attachment_security
+from . import test_task_attachment_http
+from . import test_task_mentions
