@@ -68,6 +68,8 @@
         "project_collaboration/static/src/task_chatter/task_chatter.xml",
         "project_collaboration/static/src/task_mentions/task_mentions.js",
         "project_collaboration/static/src/task_mentions/task_mentions.xml",
+        "project_collaboration/static/src/task_activity/task_activity.js",
+        "project_collaboration/static/src/task_activity/task_activity.xml",
         ],
 
     },

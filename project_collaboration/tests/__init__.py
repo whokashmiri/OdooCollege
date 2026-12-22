@@ -25,3 +25,6 @@ from . import test_task_chatter_browser
 from . import test_task_attachment_security
 from . import test_task_attachment_http
 from . import test_task_mentions
+from . import test_task_activity_security
+from . import test_task_activity_integration
+from . import test_phase08_final_acceptance

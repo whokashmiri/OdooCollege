@@ -1,0 +1,358 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<templates xml:space="preserve">
+
+    <t t-name="project_collaboration.TaskActivityPanel">
+
+        <div class="o_pc_task_activity border rounded p-3 mb-3">
+
+            <div class="d-flex align-items-center justify-content-between">
+
+                <h6 class="mb-0">
+                    <i class="fa fa-clock-o me-2"/>
+                    Task Activities
+                </h6>
+
+                <button type="button"
+                        class="btn btn-secondary btn-sm pc-activity-toggle"
+                        t-on-click="toggle"
+                        t-att-disabled="state.loading or state.busy">
+
+                    <t t-if="state.open">
+                        Hide Activities
+                    </t>
+
+                    <t t-else="">
+                        Show Activities
+                    </t>
+
+                </button>
+
+            </div>
+
+            <div t-if="state.open"
+                 class="mt-3">
+
+                <div t-if="state.error"
+                     class="alert alert-warning">
+
+                    <t t-out="state.error"/>
+
+                </div>
+
+                <div t-if="state.loading"
+                     class="text-muted">
+
+                    Loading activities...
+
+                </div>
+
+                <t t-else="">
+
+                    <div class="d-flex justify-content-end mb-3">
+
+                        <button type="button"
+                                class="btn btn-secondary btn-sm"
+                                t-att-disabled="state.busy"
+                                t-on-click="refresh">
+
+                            Refresh
+
+                        </button>
+
+                    </div>
+
+                    <!-- Schedule activity -->
+
+                    <div t-if="canPost"
+                         class="border rounded p-3 mb-3">
+
+                        <h6>Schedule Activity</h6>
+
+                        <label class="form-label mt-2">
+                            Summary
+                        </label>
+
+                        <input type="text"
+                               class="form-control pc-activity-summary"
+                               maxlength="200"
+                               t-model="state.summary"
+                               t-att-disabled="state.busy"/>
+
+                        <label class="form-label mt-2">
+                            Assigned To
+                        </label>
+
+                        <select class="form-select pc-activity-assignee"
+                                t-model="state.assignedUserId"
+                                t-att-disabled="state.busy">
+
+                            <option value="">
+                                Select user
+                            </option>
+
+                            <option t-foreach="state.assignees"
+                                    t-as="candidate"
+                                    t-key="candidate.id"
+                                    t-att-value="candidate.id">
+
+                                <t t-out="candidate.name"/>
+
+                            </option>
+
+                        </select>
+
+                        <label class="form-label mt-2">
+                            Deadline
+                        </label>
+
+                        <input type="date"
+                               class="form-control pc-activity-deadline"
+                               t-model="state.deadline"
+                               t-att-disabled="state.busy"/>
+
+                        <label class="form-label mt-2">
+                            Notes
+                        </label>
+
+                        <textarea class="form-control"
+                                  rows="2"
+                                  t-model="state.note"
+                                  t-att-disabled="state.busy"/>
+
+                        <button type="button"
+                                class="btn btn-primary mt-3 pc-activity-schedule"
+                                t-att-disabled="!canSchedule"
+                                t-on-click="schedule">
+
+                            Schedule Activity
+
+                        </button>
+
+                    </div>
+
+                    <div t-else=""
+                         class="alert alert-info">
+
+                        Activity history is read-only.
+
+                    </div>
+
+                    <!-- Activity history -->
+
+                    <div t-if="!state.activities.length"
+                         class="text-muted">
+
+                        No activities.
+
+                    </div>
+
+                    <div t-foreach="state.activities"
+                         t-as="activity"
+                         t-key="activity.id"
+                         class="pc-activity-row border-bottom py-3"
+                         t-att-data-activity-id="activity.id">
+
+                        <div class="d-flex justify-content-between">
+
+                            <strong t-out="activity.summary"/>
+
+                            <span class="badge pc-activity-status"
+                                  t-att-class="activity.status === 'completed'
+                                    ? 'text-bg-success'
+                                    : activity.status === 'cancelled'
+                                        ? 'text-bg-secondary'
+                                        : 'text-bg-warning'">
+
+                                <t t-out="activity.status"/>
+
+                            </span>
+
+                        </div>
+
+                        <div class="text-muted small mt-1">
+
+                            Assigned to:
+
+                            <t t-out="activity.assigned_user_name"/>
+
+                        </div>
+
+                        <div class="text-muted small">
+
+                            Deadline:
+
+                            <t t-out="activity.date_deadline"/>
+
+                        </div>
+
+                        <div t-if="activity.note"
+                             class="mt-2">
+
+                            <t t-out="activity.note"/>
+
+                        </div>
+
+                        <div t-if="activity.feedback"
+                             class="small mt-2">
+
+                            Feedback:
+
+                            <t t-out="activity.feedback"/>
+
+                        </div>
+
+                        <!-- Lifecycle operations -->
+
+                        <div t-if="canPost"
+                             class="d-flex gap-2 mt-2">
+
+                            <button t-if="activity.can_manage"
+                                    type="button"
+                                    class="btn btn-secondary btn-sm"
+                                    t-att-disabled="state.busy"
+                                    t-on-click="() => this.begin(activity, 'change')">
+
+                                Reschedule
+
+                            </button>
+
+                            <button t-if="activity.can_complete"
+                                    type="button"
+                                    class="btn btn-success btn-sm pc-activity-complete"
+                                    t-att-disabled="state.busy"
+                                    t-on-click="() => this.begin(activity, 'complete')">
+
+                                Complete
+
+                            </button>
+
+                            <button t-if="activity.can_manage"
+                                    type="button"
+                                    class="btn btn-outline-danger btn-sm"
+                                    t-att-disabled="state.busy"
+                                    t-on-click="() => this.begin(activity, 'cancel')">
+
+                                Cancel
+
+                            </button>
+
+                        </div>
+
+                        <!-- Lifecycle operation editor -->
+
+                        <div t-if="state.editId === activity.id and canPost"
+                             class="border rounded p-3 mt-3">
+
+                            <t t-if="state.editMode === 'change'">
+
+                                <label class="form-label">
+                                    New Deadline
+                                </label>
+
+                                <input type="date"
+                                       class="form-control"
+                                       t-model="state.editDeadline"
+                                       t-att-disabled="state.busy"/>
+
+                                <t t-if="activity.can_reassign">
+
+                                    <label class="form-label mt-2">
+                                        Reassign To
+                                    </label>
+
+                                    <select class="form-select"
+                                            t-model="state.editAssigneeId"
+                                            t-att-disabled="state.busy">
+
+                                        <option t-foreach="state.assignees"
+                                                t-as="candidate"
+                                                t-key="candidate.id"
+                                                t-att-value="candidate.id">
+
+                                            <t t-out="candidate.name"/>
+
+                                        </option>
+
+                                    </select>
+
+                                </t>
+
+                            </t>
+
+                            <t t-else="">
+
+                                <label class="form-label">
+
+                                    <t t-if="state.editMode === 'cancel'">
+                                        Cancellation Reason
+                                    </t>
+
+                                    <t t-else="">
+                                        Completion Feedback
+                                    </t>
+
+                                </label>
+
+                                <textarea class="form-control pc-activity-feedback"
+                                          rows="2"
+                                          t-model="state.feedback"
+                                          t-att-disabled="state.busy"/>
+
+                            </t>
+
+                            <div class="d-flex gap-2 mt-3">
+
+                                <button type="button"
+                                        class="btn btn-primary btn-sm pc-activity-confirm"
+                                        t-att-disabled="state.busy"
+                                        t-on-click="confirm">
+
+                                    Confirm
+
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-secondary btn-sm"
+                                        t-att-disabled="state.busy"
+                                        t-on-click="resetEdit">
+
+                                    Back
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </t>
+
+            </div>
+
+        </div>
+
+    </t>
+
+
+    <t t-name="project_collaboration.TaskActivityChatterExtension"
+       t-inherit="project_collaboration.ProtectedTaskChatter"
+       t-inherit-mode="extension">
+
+        <xpath expr="//div[contains(@class, 'o_pc_chatter_composer')]"
+               position="before">
+
+            <ProjectTaskActivities
+                t-if="current"
+                taskId="state.taskId"
+                canPost="canPost"
+                onChanged.bind="clearSearch"
+                onUnavailable.bind="markUnavailable"
+                t-key="state.taskId"/>
+
+        </xpath>
+
+    </t>
+
+</templates>
