@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <!-- Private notification storage -->
+
+    <record id="rule_project_notification_private"
+            model="ir.rule">
+
+        <field name="name">
+            Protected Notification Storage
+        </field>
+
+        <field name="model_id"
+               ref="model_project_notification"/>
+
+        <field name="domain_force">
+            [('id', '=', 0)]
+        </field>
+
+        <field name="perm_read" eval="True"/>
+
+        <field name="perm_write" eval="True"/>
+
+        <field name="perm_create" eval="True"/>
+
+        <field name="perm_unlink" eval="True"/>
+
+    </record>
+
+
+    <!-- Private notification preference storage -->
+
+    <record id="rule_project_notification_preference_private"
+            model="ir.rule">
+
+        <field name="name">
+            Protected Notification Preference Storage
+        </field>
+
+        <field name="model_id"
+               ref="model_project_notification_preference"/>
+
+        <field name="domain_force">
+            [('id', '=', 0)]
+        </field>
+
+        <field name="perm_read" eval="True"/>
+
+        <field name="perm_write" eval="True"/>
+
+        <field name="perm_create" eval="True"/>
+
+        <field name="perm_unlink" eval="True"/>
+
+    </record>
+
+</odoo>
