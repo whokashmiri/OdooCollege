@@ -20,3 +20,7 @@ from . import task_message_delivery_gate
 from . import task_attachment_security
 from . import task_mention_security
 from . import task_activity_security
+from . import project_notification
+from . import project_notification_service
+from . import project_notification_events
+from . import project_notification_cron

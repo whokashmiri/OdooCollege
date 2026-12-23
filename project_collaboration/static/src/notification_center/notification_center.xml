@@ -1,0 +1,588 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<templates xml:space="preserve">
+
+    <t t-name="project_collaboration.NotificationCenter">
+
+        <div class="pc-notification-center h-100 overflow-auto p-4"
+            t-att-data-mode="state.mode"
+
+            t-att-data-unread-only="
+                state.unreadOnly
+                ? 'yes'
+                : 'no'
+                "
+
+             t-att-data-loaded="
+                !state.busy &amp;&amp; !state.error
+                ? 'yes'
+                : 'no'
+             ">
+
+            <div class="container-lg">
+
+                <!-- Header -->
+
+                <div class="d-flex flex-wrap align-items-center
+                            justify-content-between mb-4 gap-2">
+
+                    <div>
+
+                        <h2 class="mb-1">
+
+                            <i class="fa fa-bell-o me-2"/>
+
+                            Project Notifications
+
+                        </h2>
+
+                        <span class="text-muted">
+
+                            Project and task updates
+
+                        </span>
+
+                    </div>
+
+                    <span class="pc-notification-count
+                                 badge text-bg-primary"
+
+                          t-if="state.mode === 'inbox'">
+
+                        <t t-esc="state.unreadCount"/>
+
+                        unread
+
+                    </span>
+
+                </div>
+
+                <!-- Navigation -->
+
+                <div class="d-flex flex-wrap gap-2 mb-4">
+
+                    <button type="button"
+
+                            class="btn btn-outline-primary
+                                   pc-notification-inbox"
+
+                            t-on-click="showInbox"
+
+                            t-att-disabled="state.busy">
+
+                        Notifications
+
+                    </button>
+
+                    <button type="button"
+
+                            class="btn btn-outline-secondary
+                                   pc-notification-preferences"
+
+                            t-on-click="showPreferences"
+
+                            t-att-disabled="state.busy">
+
+                        <i class="fa fa-cog me-1"/>
+
+                        Preferences
+
+                    </button>
+
+                </div>
+
+                <!-- Loading -->
+
+                <div t-if="state.busy"
+
+                     class="pc-notification-loading
+                            text-center text-muted py-4">
+
+                    <i class="fa fa-spinner fa-spin me-2"/>
+
+                    Loading...
+
+                </div>
+
+                <!-- Error -->
+
+                <div t-if="state.error"
+
+                     class="pc-notification-error
+                            alert alert-warning">
+
+                    <t t-esc="state.error"/>
+
+                </div>
+
+                <!-- Notification inbox -->
+
+                <t t-if="state.mode === 'inbox'">
+
+                    <div class="d-flex flex-wrap
+                                justify-content-between
+                                align-items-center gap-2 mb-3">
+
+                        <div class="btn-group">
+
+                            <button type="button"
+
+                                    class="btn btn-outline-secondary
+                                           pc-notification-all"
+
+                                    t-att-class="{
+                                        'active': !state.unreadOnly
+                                    }"
+
+                                    t-on-click="showAll"
+
+                                    t-att-disabled="state.busy">
+
+                                All
+
+                            </button>
+
+                            <button type="button"
+
+                                    class="btn btn-outline-secondary
+                                           pc-notification-unread"
+
+                                    t-att-class="{
+                                        'active': state.unreadOnly
+                                    }"
+
+                                    t-on-click="showUnread"
+
+                                    t-att-disabled="state.busy">
+
+                                Unread
+
+                            </button>
+
+                        </div>
+
+                        <button type="button"
+
+                                class="btn btn-outline-secondary
+                                       pc-notification-refresh"
+
+                                t-on-click="refresh"
+
+                                t-att-disabled="state.busy">
+
+                            <i class="fa fa-refresh me-1"/>
+
+                            Refresh
+
+                        </button>
+
+                    </div>
+
+                    <!-- Empty state -->
+
+                    <div t-if="
+                            !state.busy
+                            &amp;&amp; !state.error
+                            &amp;&amp; !state.items.length
+                         "
+
+                         class="pc-notification-empty
+                                border rounded p-5
+                                text-center text-muted">
+
+                        <i class="fa fa-bell-slash-o
+                                  fa-2x mb-3"/>
+
+                        <p class="mb-0">
+
+                            No notifications to display.
+
+                        </p>
+
+                    </div>
+
+                    <!-- Notification records -->
+
+                    <div class="list-group">
+
+                        <t t-foreach="state.items"
+
+                           t-as="item"
+
+                           t-key="item.token">
+
+                            <div class="list-group-item
+                                        pc-notification-row
+                                        py-3"
+
+                                 t-att-data-event-type="item.event_type"
+
+                                 t-att-data-read="
+                                    item.is_read
+                                    ? 'yes'
+                                    : 'no'
+                                 ">
+
+                                <div class="d-flex
+                                            align-items-start
+                                            justify-content-between
+                                            flex-wrap gap-3">
+
+                                    <div class="flex-grow-1">
+
+                                        <div class="d-flex
+                                                    align-items-center gap-2">
+
+                                            <span t-if="!item.is_read"
+
+                                                  class="badge text-bg-primary">
+
+                                                New
+
+                                            </span>
+
+                                            <span t-att-class="
+                                                item.is_read
+                                                ? ''
+                                                : 'fw-bold'
+                                            ">
+
+                                                <t t-esc="item.title"/>
+
+                                            </span>
+
+                                        </div>
+
+                                        <div t-if="targetLabel(item)"
+
+                                             class="text-muted mt-2">
+
+                                            <t t-esc="targetLabel(item)"/>
+
+                                        </div>
+
+                                        <small class="text-muted">
+
+                                            <t t-esc="item.created_at"/>
+
+                                            UTC
+
+                                        </small>
+
+                                    </div>
+
+                                    <div class="d-flex
+                                                flex-wrap gap-2">
+
+                                        <button t-if="item.target"
+
+                                                type="button"
+
+                                                class="btn btn-primary btn-sm
+                                                       pc-notification-open"
+
+                                                t-att-disabled="state.busy"
+
+                                                t-on-click="
+                                                   () => this.openNotification(
+                                                       item.token
+                                                   )
+                                                ">
+
+                                            Open
+
+                                        </button>
+
+                                        <button t-if="!item.is_read"
+
+                                                type="button"
+
+                                                class="btn btn-outline-secondary
+                                                       btn-sm
+                                                       pc-notification-mark"
+
+                                                t-att-disabled="state.busy"
+
+                                                t-on-click="
+                                                    () => this.markRead(
+                                                        item.token
+                                                    )
+                                                ">
+
+                                            Mark as read
+
+                                        </button>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </t>
+
+                    </div>
+
+                    <!-- Pagination -->
+
+                    <div class="d-flex justify-content-between
+                                mt-3 gap-2">
+
+                        <button t-if="state.cursor"
+
+                                type="button"
+
+                                class="btn btn-outline-secondary"
+
+                                t-on-click="refresh"
+
+                                t-att-disabled="state.busy">
+
+                            Newest notifications
+
+                        </button>
+
+                        <button t-if="state.nextCursor"
+
+                                type="button"
+
+                                class="btn btn-outline-secondary
+                                       pc-notification-older
+                                       ms-auto"
+
+                                t-on-click="loadOlder"
+
+                                t-att-disabled="state.busy">
+
+                            Older notifications
+
+                        </button>
+
+                    </div>
+
+                </t>
+
+                <!-- Personal notification preferences -->
+
+                <t t-if="state.mode === 'preferences'">
+
+                    <div t-if="state.preferences"
+
+                         class="card">
+
+                        <div class="card-body">
+
+                            <h4 class="mb-4">
+
+                                My Notification Preferences
+
+                            </h4>
+
+                            <fieldset t-att-disabled="state.busy">
+
+                                <div class="form-check form-switch mb-4">
+
+                                    <input type="checkbox"
+
+                                           class="form-check-input"
+
+                                           id="pc_notify_tasks"
+
+                                           name="notify_task_updates"
+
+                                           t-model="
+                                               state.preferences.notify_task_updates
+                                           "/>
+
+                                    <label for="pc_notify_tasks"
+
+                                           class="form-check-label fw-bold">
+
+                                        Task updates
+
+                                    </label>
+
+                                    <div class="small text-muted">
+
+                                        Assignments, activities, workflow
+                                        changes and completion.
+
+                                    </div>
+
+                                </div>
+
+                                <div class="form-check form-switch mb-4">
+
+                                    <input type="checkbox"
+
+                                           class="form-check-input"
+
+                                           id="pc_notify_deadlines"
+
+                                           name="notify_deadlines"
+
+                                           t-model="
+                                              state.preferences.notify_deadlines
+                                           "/>
+
+                                    <label for="pc_notify_deadlines"
+
+                                           class="form-check-label fw-bold">
+
+                                        Deadline reminders
+
+                                    </label>
+
+                                    <div class="small text-muted">
+
+                                        Upcoming and overdue tasks.
+
+                                    </div>
+
+                                </div>
+
+                                <div class="form-check form-switch mb-4">
+
+                                    <input type="checkbox"
+
+                                           class="form-check-input"
+
+                                           id="pc_notify_mentions"
+
+                                           name="notify_mentions"
+
+                                           t-model="
+                                             state.preferences.notify_mentions
+                                           "/>
+
+                                    <label for="pc_notify_mentions"
+
+                                           class="form-check-label fw-bold">
+
+                                        Mentions and replies
+
+                                    </label>
+
+                                    <div class="small text-muted">
+
+                                        Relevant task conversations.
+
+                                    </div>
+
+                                </div>
+
+                                <div class="form-check form-switch mb-4">
+
+                                    <input type="checkbox"
+
+                                           class="form-check-input"
+
+                                           id="pc_notify_announcements"
+
+                                           name="notify_announcements"
+
+                                           t-model="
+                                             state.preferences.notify_announcements
+                                           "/>
+
+                                    <label for="pc_notify_announcements"
+
+                                           class="form-check-label fw-bold">
+
+                                        Project announcements
+
+                                    </label>
+
+                                </div>
+
+                            </fieldset>
+
+                            <div class="alert alert-info">
+
+                                Membership invitations, activation,
+                                suspension and removal notifications
+                                are always enabled.
+
+                            </div>
+
+                            <button type="button"
+
+                                    class="btn btn-primary
+                                           pc-notification-save-preferences"
+
+                                    t-on-click="savePreferences"
+
+                                    t-att-disabled="state.busy">
+
+                                Save Preferences
+
+                            </button>
+
+                            <span t-if="state.saved"
+
+                                  class="pc-notification-preferences-saved
+                                         text-success ms-3">
+
+                                <i class="fa fa-check me-1"/>
+
+                                Saved
+
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </t>
+
+            </div>
+
+        </div>
+
+    </t>
+
+
+    <!-- Notification bell -->
+
+    <t t-name="project_collaboration.NotificationBell">
+
+        <li t-if="state.available"
+
+            class="o_nav_entry pc-notification-bell">
+
+            <button type="button"
+
+                    class="btn position-relative"
+
+                    title="Project Notifications"
+
+                    aria-label="Project Notifications"
+
+                    t-on-click="openCenter">
+
+                <i class="fa fa-bell-o fa-lg"/>
+
+                <span t-if="state.unreadCount"
+
+                      class="position-absolute
+                             top-0 start-100
+                             translate-middle
+                             badge rounded-pill
+                             text-bg-danger
+                             pc-notification-bell-count">
+
+                    <t t-esc="
+                        state.unreadCount > 99
+                        ? '99+'
+                        : state.unreadCount
+                    "/>
+
+                </span>
+
+            </button>
+
+        </li>
+
+    </t>
+
+</templates>

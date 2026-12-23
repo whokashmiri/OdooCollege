@@ -1,3 +1,4 @@
+from uuid import uuid4
 from datetime import date
 
 from markupsafe import Markup, escape
@@ -493,6 +494,14 @@ class ProjectTaskActivitySecurity(models.Model):
                 "pc_lifecycle_state": "pending",
             },
         )
+        
+        task._publish_task_notification(
+            "activity_assigned",
+            activity.sudo().user_id,
+            source_key=(
+                f"activity-create:{activity.id}"
+            )
+        )
 
         return activity.id
 
@@ -548,6 +557,8 @@ class ProjectTaskActivitySecurity(models.Model):
         activity = task._pc_get_activity(activity_id)
 
         task._pc_require_activity_management(activity)
+        
+        previous_user_id = activity.user_id.id
 
         values = {
             "date_deadline": _validate_deadline(
@@ -569,9 +580,6 @@ class ProjectTaskActivitySecurity(models.Model):
 
         else:
 
-            # A stale, ineligible assignment cannot
-            # simply be rescheduled.
-
             eligible = task.env[
                 "project.communication.security"
             ]._eligible_users(task.sudo().workspace_id)
@@ -579,7 +587,20 @@ class ProjectTaskActivitySecurity(models.Model):
             if activity.user_id.id not in eligible.ids:
                 _deny(task.env)
 
-        return activity._pc_native_write(values)
+        result = activity._pc_native_write(values)
+        
+        if activity.user_id.id != previous_user_id:
+            
+            task._publish_task_notification(
+                "activity_assigned",
+                activity.user_id,
+                source_key=(
+                    f"activity-reassigned:"
+                    f"{activity.id}:{uuid4().hex}"
+                ),
+            )
+            
+        return result
 
     def pc_complete_activity(
         self,

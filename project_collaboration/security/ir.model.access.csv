@@ -24,3 +24,5 @@ access_project_task_member,project.task.member,model_project_task_item,group_col
 access_project_task_tag_owner,project.task.tag.owner,model_project_task_tag,group_collaboration_platform_owner,1,1,1,0
 access_project_task_tag_manager,project.task.tag.manager,model_project_task_tag,group_collaboration_project_manager,1,1,1,0
 access_project_task_tag_member,project.task.tag.member,model_project_task_tag,group_collaboration_project_member,1,0,0,0
+access_project_notification_private,project.notification.private,model_project_notification,base.group_user,0,0,0,0
+access_project_notification_preference_private,project.notification.preference.private,model_project_notification_preference,base.group_user,0,0,0,0

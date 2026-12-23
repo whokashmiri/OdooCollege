@@ -1,0 +1,23 @@
+<odoo>
+
+    <record id="action_project_notification_center"
+            model="ir.actions.client">
+
+        <field name="name">Project Notifications</field>
+
+        <field name="tag">project_collaboration.notification_center</field>
+
+        <field name="target">current</field>
+
+    </record>
+
+    <menuitem
+        id="menu_project_notification_center"
+        name="Notifications"
+        parent="menu_project_collaboration_root"
+        action="action_project_notification_center"
+        sequence="90"
+        groups="group_collaboration_platform_owner,group_collaboration_company_admin,group_collaboration_project_manager,group_collaboration_project_member,group_collaboration_client"
+    />
+
+</odoo>

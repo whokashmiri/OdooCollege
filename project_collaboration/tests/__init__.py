@@ -28,3 +28,7 @@ from . import test_task_mentions
 from . import test_task_activity_security
 from . import test_task_activity_integration
 from . import test_phase08_final_acceptance
+from . import test_notification_foundation
+from . import test_notification_events
+from . import test_notification_activity
+from . import test_notification_center
