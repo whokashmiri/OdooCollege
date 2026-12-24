@@ -1,0 +1,21 @@
+<odoo>
+
+    <record id="action_project_collaboration_dashboard"
+            model="ir.actions.client">
+
+        <field name="name">Dashboard</field>
+
+        <field name="tag">project_collaboration.dashboard</field>
+
+        <field name="target">current</field>
+
+    </record>
+
+    <menuitem id="menu_project_collaboration_dashboard"
+              name="Dashboard"
+              parent="menu_project_collaboration_root"
+              action="action_project_collaboration_dashboard"
+              sequence="5"
+              groups="project_collaboration.group_collaboration_platform_owner,project_collaboration.group_collaboration_company_admin,project_collaboration.group_collaboration_project_manager,project_collaboration.group_collaboration_project_member,project_collaboration.group_collaboration_client"/>
+
+</odoo>

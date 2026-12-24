@@ -32,3 +32,8 @@ from . import test_notification_foundation
 from . import test_notification_events
 from . import test_notification_activity
 from . import test_notification_center
+from . import test_dashboard_foundation
+from . import test_dashboard_administration
+from . import test_dashboard_participation
+from . import test_dashboard_browser
+from . import test_dashboard_performance

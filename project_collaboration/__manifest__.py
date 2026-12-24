@@ -33,6 +33,7 @@
         "security/task_chatter_foundation_rules.xml",
         "security/task_attachment_rules.xml",
         "security/project_notification_rules.xml",
+        "security/client_progress_rules.xml",
 
         "data/project_sequence.xml",
         "data/project_task_sequence.xml",
@@ -62,6 +63,9 @@
         "views/project_menus.xml",
         
         "views/project_notification_views.xml",
+        "views/project_menus.xml",
+
+        "views/project_dashboard_views.xml",
     ],
 
     "assets": {
@@ -75,6 +79,9 @@
         "project_collaboration/static/src/task_activity/task_activity.xml",
         "project_collaboration/static/src/notification_center/notification_center.js",
         "project_collaboration/static/src/notification_center/notification_center.xml",
+        "project_collaboration/static/src/dashboard/dashboard.js",
+        "project_collaboration/static/src/dashboard/dashboard.xml",
+        "project_collaboration/static/src/dashboard/dashboard.scss",
         ],
 
     },

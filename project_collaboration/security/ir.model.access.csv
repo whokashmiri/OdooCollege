@@ -26,3 +26,4 @@ access_project_task_tag_manager,project.task.tag.manager,model_project_task_tag,
 access_project_task_tag_member,project.task.tag.member,model_project_task_tag,group_collaboration_project_member,1,0,0,0
 access_project_notification_private,project.notification.private,model_project_notification,base.group_user,0,0,0,0
 access_project_notification_preference_private,project.notification.preference.private,model_project_notification_preference,base.group_user,0,0,0,0
+access_project_client_progress_snapshot_private,project.client.progress.snapshot.private,model_project_client_progress_snapshot,,0,0,0,0

@@ -24,3 +24,9 @@ from . import project_notification
 from . import project_notification_service
 from . import project_notification_events
 from . import project_notification_cron
+from . import project_dashboard_service
+from . import project_dashboard_administration
+from . import project_dashboard_participation
+from . import project_client_progress_snapshot
+from . import project_dashboard_client
+from . import project_dashboard_ui

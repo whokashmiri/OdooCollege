@@ -1,0 +1,434 @@
+.o_pc_dashboard {
+
+    --pc-border: var(--bs-border-color, #dfe3e8);
+    --pc-surface: var(--bs-body-bg, #ffffff);
+    --pc-muted: var(--bs-secondary-color, #667085);
+    --pc-chart: #597e99;
+    --pc-progress: #438569;
+
+    min-height: 100%;
+    height: 100%;
+
+    overflow-y: auto;
+
+    padding: 24px;
+
+    background: var(
+        --bs-tertiary-bg,
+        #f5f7fa
+    );
+
+    color: var(
+        --bs-body-color,
+        #243044
+    );
+
+    .pc-dashboard-header,
+    .pc-panel-header,
+    .pc-project-heading,
+    .pc-chart-label {
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: space-between;
+
+        gap: 12px;
+    }
+
+    .pc-dashboard-header {
+
+        margin-bottom: 20px;
+
+        h1 {
+
+            margin: 0 0 6px;
+
+            font-size: 28px;
+
+            font-weight: 650;
+        }
+    }
+
+    h2 {
+
+        margin: 0 0 16px;
+
+        font-size: 17px;
+
+        font-weight: 600;
+    }
+
+    h3 {
+
+        margin: 0;
+
+        font-size: 15px;
+
+        font-weight: 600;
+
+        overflow-wrap: anywhere;
+    }
+
+    .pc-muted {
+
+        color: var(--pc-muted);
+
+        font-size: 13px;
+    }
+
+    .pc-scope-navigation {
+
+        display: flex;
+
+        flex-wrap: wrap;
+
+        gap: 8px;
+
+        margin-bottom: 24px;
+    }
+
+    .pc-kpi-grid {
+
+        display: grid;
+
+        grid-template-columns:
+            repeat(auto-fit, minmax(165px, 1fr));
+
+        gap: 14px;
+
+        margin-bottom: 24px;
+    }
+
+    .pc-panel,
+    .pc-kpi-card,
+    .pc-project-card {
+
+        border: 1px solid var(--pc-border);
+
+        border-radius: 10px;
+
+        background: var(--pc-surface);
+
+        color: inherit;
+    }
+
+    .pc-kpi-card {
+
+        display: flex;
+
+        flex-direction: column;
+
+        align-items: flex-start;
+
+        gap: 10px;
+
+        min-height: 125px;
+
+        padding: 17px;
+
+        text-align: start;
+
+        .pc-value {
+
+            font-size: 30px;
+
+            font-weight: 650;
+
+            line-height: 1.2;
+
+            font-variant-numeric:
+                tabular-nums;
+        }
+
+        .pc-card-link {
+
+            color: var(
+                --bs-primary,
+                #714b67
+            );
+
+            font-size: 12px;
+        }
+    }
+
+    .pc-clickable:hover {
+
+        border-color: var(--bs-primary);
+
+        cursor: pointer;
+    }
+
+    .pc-panel {
+
+        padding: 20px;
+
+        margin-bottom: 20px;
+
+        min-width: 0;
+    }
+
+    .pc-chart-grid {
+
+        display: grid;
+
+        grid-template-columns:
+            repeat(auto-fit, minmax(280px, 1fr));
+
+        gap: 16px;
+    }
+
+    .pc-chart-row {
+
+        display: block;
+
+        width: 100%;
+
+        border: 0;
+
+        background: transparent;
+
+        color: inherit;
+
+        text-align: start;
+
+        padding: 8px 0;
+
+        border-radius: 6px;
+
+        &:hover {
+
+            background: var(
+                --bs-tertiary-bg,
+                #f5f7fa
+            );
+        }
+    }
+
+    .pc-chart-label {
+
+        margin-bottom: 6px;
+
+        font-size: 13px;
+    }
+
+    .pc-bar-track {
+
+        display: block;
+
+        width: 100%;
+
+        height: 9px;
+
+        background: var(
+            --bs-tertiary-bg,
+            #e9edf2
+        );
+
+        border-radius: 8px;
+
+        overflow: hidden;
+    }
+
+    .pc-bar-fill {
+
+        display: block;
+
+        height: 100%;
+
+        max-width: 100%;
+
+        background: var(--pc-chart);
+
+        border-radius: 8px;
+    }
+
+    .pc-progress-fill {
+
+        background: var(--pc-progress);
+    }
+
+    .pc-project-grid {
+
+        display: grid;
+
+        grid-template-columns:
+            repeat(auto-fit, minmax(260px, 1fr));
+
+        gap: 14px;
+    }
+
+    .pc-project-card {
+
+        padding: 17px;
+
+        min-width: 0;
+
+        h3 {
+
+            margin-bottom: 12px;
+        }
+    }
+
+    .pc-progress-block {
+
+        margin: 16px 0;
+    }
+
+    .pc-project-metrics {
+
+        display: grid;
+
+        grid-template-columns:
+            repeat(3, minmax(0, 1fr));
+
+        gap: 6px;
+
+        margin: 16px 0;
+    }
+
+    .pc-mini-metric {
+
+        display: flex;
+
+        flex-direction: column;
+
+        align-items: center;
+
+        padding: 10px 5px;
+
+        border: 0;
+
+        border-radius: 7px;
+
+        background: var(
+            --bs-tertiary-bg,
+            #f5f7fa
+        );
+
+        color: inherit;
+
+        strong {
+
+            font-size: 20px;
+        }
+
+        span {
+
+            font-size: 12px;
+        }
+
+        &:hover {
+
+            color: var(--bs-primary);
+        }
+    }
+
+    .pc-table-scroll {
+
+        overflow-x: auto;
+    }
+
+    .pc-table {
+
+        margin-bottom: 0;
+
+        th {
+
+            color: var(--pc-muted);
+
+            font-size: 12px;
+
+            font-weight: 600;
+
+            white-space: nowrap;
+        }
+
+        td {
+
+            vertical-align: middle;
+        }
+    }
+
+    .pc-publication-actions {
+
+        display: flex;
+
+        flex-wrap: wrap;
+
+        gap: 6px;
+    }
+
+    .pc-loading {
+
+        padding: 60px 20px;
+
+        text-align: center;
+
+        color: var(--pc-muted);
+
+        i {
+
+            margin-inline-end: 8px;
+        }
+    }
+
+    .pc-dashboard-footer {
+
+        font-size: 12px;
+
+        color: var(--pc-muted);
+
+        text-align: end;
+    }
+
+    button:focus-visible {
+
+        outline: 2px solid var(--bs-primary);
+
+        outline-offset: 3px;
+    }
+
+    @media (max-width: 768px) {
+
+        padding: 12px;
+
+        .pc-dashboard-header {
+
+            align-items: flex-start;
+
+            flex-wrap: wrap;
+
+            h1 {
+
+                font-size: 23px;
+            }
+        }
+
+        .pc-kpi-grid {
+
+            grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+        }
+
+        .pc-chart-grid,
+        .pc-project-grid {
+
+            grid-template-columns: 1fr;
+        }
+
+        .pc-panel {
+
+            padding: 14px;
+        }
+    }
+
+    @media (max-width: 360px) {
+
+        .pc-kpi-grid {
+
+            grid-template-columns: 1fr;
+        }
+    }
+}

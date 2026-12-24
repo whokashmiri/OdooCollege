@@ -1,0 +1,869 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<templates xml:space="preserve">
+
+    <t t-name="project_collaboration.ProjectDashboard">
+
+        <div class="o_pc_dashboard"
+             t-att-data-status="state.loading ? 'loading' : (state.error ? 'error' : 'ready')"
+             t-att-data-scope="state.view ? state.view.scope : ''">
+
+            <!-- Dashboard header -->
+
+            <header class="pc-dashboard-header">
+
+                <div>
+
+                    <h1>Project Dashboard</h1>
+
+                    <t t-if="state.view">
+
+                        <div class="pc-muted">
+
+                            <t t-esc="scopeLabel(state.view.scope)"/>
+
+                            <t t-if="state.view.scope === 'platform'">
+                                — Global project scope
+                            </t>
+
+                            <t t-elif="state.view.selected_companies.length">
+
+                                —
+                                <t t-esc="state.view.selected_companies.join(', ')"/>
+
+                            </t>
+
+                        </div>
+
+                    </t>
+
+                </div>
+
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-action="refresh-dashboard"
+                        t-att-disabled="state.loading || state.navigating || (state.panel and state.panel.busy)"
+                        t-on-click="refresh">
+
+                    <i class="fa fa-refresh me-2"/>
+                    Refresh
+
+                </button>
+
+            </header>
+
+            <!-- Authorized scope navigation -->
+
+            <nav class="pc-scope-navigation">
+
+                <t t-foreach="state.scopes"
+                   t-as="scope"
+                   t-key="scope">
+
+                    <button type="button"
+                            t-att-data-scope-option="scope"
+                            t-att-class="state.view &amp;&amp; state.view.scope === scope ? 'btn btn-primary' : 'btn btn-outline-secondary'"
+                            t-att-disabled="state.navigating || (state.panel and state.panel.busy)"
+                            t-on-click="() => this.selectScope(scope)">
+
+                        <t t-esc="scopeLabel(scope)"/>
+
+                    </button>
+
+                </t>
+
+            </nav>
+
+            <!-- Loading -->
+
+            <div t-if="state.loading"
+                 class="pc-loading">
+
+                <i class="fa fa-spinner fa-spin"/>
+
+                <span>Loading dashboard...</span>
+
+            </div>
+
+            <!-- Error -->
+
+            <div t-elif="state.error"
+                 class="alert alert-warning"
+                 role="alert">
+
+                <t t-esc="state.error"/>
+
+            </div>
+
+            <!-- Authorized dashboard content -->
+
+            <t t-elif="state.view">
+
+                <!-- KPI cards -->
+
+                <section t-if="state.view.cards.length"
+                         class="pc-kpi-grid">
+
+                    <t t-foreach="state.view.cards"
+                       t-as="card"
+                       t-key="card.key">
+
+                        <button t-if="card.metric"
+                                type="button"
+                                class="pc-kpi-card pc-clickable"
+                                t-att-data-card="card.key"
+                                t-att-data-metric="card.metric"
+                                t-att-disabled="state.navigating"
+                                t-on-click="() => this.openMetric(card.metric)">
+
+                            <span class="pc-muted">
+                                <t t-esc="card.label"/>
+                            </span>
+
+                            <strong t-att-class="card.key === 'overdue' ? 'pc-value text-danger' : 'pc-value'">
+
+                                <t t-esc="card.count"/>
+
+                            </strong>
+
+                            <span class="pc-card-link">
+
+                                View records
+
+                                <i class="fa fa-angle-right"/>
+
+                            </span>
+
+                        </button>
+
+                        <div t-else=""
+                             class="pc-kpi-card"
+                             t-att-data-card="card.key">
+
+                            <span class="pc-muted">
+                                <t t-esc="card.label"/>
+                            </span>
+
+                            <strong class="pc-value">
+                                <t t-esc="card.count"/>
+                            </strong>
+
+                        </div>
+
+                    </t>
+
+                </section>
+
+                <!-- Client publication management -->
+
+                <section t-if="state.panel"
+                         class="pc-panel pc-publication-panel">
+
+                    <div class="pc-panel-header">
+
+                        <div>
+
+                            <h2>Client Progress Publication</h2>
+
+                            <p class="pc-muted">
+
+                                <t t-esc="state.panel.projectName"/>
+
+                            </p>
+
+                        </div>
+
+                        <button type="button"
+                                class="btn btn-outline-secondary"
+                                t-att-disabled="state.panel.busy"
+                                t-on-click="closePublication">
+
+                            Close
+
+                        </button>
+
+                    </div>
+
+                    <p>
+                        Publish the current project name and
+                        progress to an individual client.
+                    </p>
+
+                    <div t-if="state.panel.loading"
+                         class="pc-muted">
+
+                        Loading eligible clients...
+
+                    </div>
+
+                    <div t-elif="state.panel.error"
+                         class="alert alert-warning">
+
+                        <t t-esc="state.panel.error"/>
+
+                    </div>
+
+                    <div t-elif="!state.panel.candidates.length"
+                         class="pc-muted">
+
+                        No eligible active clients.
+
+                    </div>
+
+                    <t t-else="">
+
+                        <div class="pc-table-scroll">
+
+                            <table class="table pc-table">
+
+                                <thead>
+
+                                    <tr>
+
+                                        <th>Client</th>
+                                        <th>Status</th>
+                                        <th>Published at</th>
+                                        <th>Action</th>
+
+                                    </tr>
+
+                                </thead>
+
+                                <tbody>
+
+                                    <t t-foreach="state.panel.candidates"
+                                       t-as="candidate"
+                                       t-key="candidate.membership_id">
+
+                                        <tr t-att-data-membership-id="candidate.membership_id"
+                                            t-att-data-published="candidate.published ? 'yes' : 'no'">
+
+                                            <td>
+
+                                                <t t-esc="candidate.client_name"/>
+
+                                            </td>
+
+                                            <td>
+
+                                                <span t-if="candidate.published"
+                                                      class="badge text-bg-success">
+
+                                                    Published
+
+                                                </span>
+
+                                                <span t-else=""
+                                                      class="badge text-bg-secondary">
+
+                                                    Not published
+
+                                                </span>
+
+                                            </td>
+
+                                            <td>
+
+                                                <t t-esc="candidate.published_at || '—'"/>
+
+                                            </td>
+
+                                            <td class="pc-publication-actions">
+
+                                                <button type="button"
+                                                        class="btn btn-primary btn-sm"
+                                                        data-action="publish-progress"
+                                                        t-att-disabled="state.panel.busy"
+                                                        t-on-click="() => this.changePublication(candidate, true)">
+
+                                                    <t t-esc="candidate.published ? 'Republish' : 'Publish current progress'"/>
+
+                                                </button>
+
+                                                <button t-if="candidate.published"
+                                                        type="button"
+                                                        class="btn btn-outline-danger btn-sm"
+                                                        data-action="revoke-progress"
+                                                        t-att-disabled="state.panel.busy"
+                                                        t-on-click="() => this.changePublication(candidate, false)">
+
+                                                    Revoke
+
+                                                </button>
+
+                                            </td>
+
+                                        </tr>
+
+                                    </t>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </t>
+
+                </section>
+
+                <!-- Status and priority charts -->
+
+                <section t-if="state.view.charts.length"
+                         class="pc-chart-grid">
+
+                    <t t-foreach="state.view.charts"
+                       t-as="chart"
+                       t-key="chart.key">
+
+                        <article class="pc-panel"
+                                 t-att-data-chart="chart.key">
+
+                            <h2>
+
+                                <t t-esc="chart.title"/>
+
+                            </h2>
+
+                            <p t-if="!chart.bars.length"
+                               class="pc-muted">
+
+                                No records.
+
+                            </p>
+
+                            <t t-foreach="chart.bars"
+                               t-as="bar"
+                               t-key="bar.value">
+
+                                <button type="button"
+                                        class="pc-chart-row"
+                                        t-att-data-value="bar.value"
+                                        t-att-disabled="state.navigating"
+                                        t-on-click="() => this.openMetric(chart.metric, {value: bar.value})">
+
+                                    <span class="pc-chart-label">
+
+                                        <t t-esc="bar.label"/>
+
+                                        <strong>
+
+                                            <t t-esc="bar.count"/>
+
+                                        </strong>
+
+                                    </span>
+
+                                    <span class="pc-bar-track">
+
+                                        <span class="pc-bar-fill"
+                                              t-att-style="'width:' + bar.width + '%'"/>
+
+                                    </span>
+
+                                </button>
+
+                            </t>
+
+                        </article>
+
+                    </t>
+
+                </section>
+
+                <!-- Platform and company reporting -->
+
+                <section t-if="state.view.scope === 'platform' || state.view.scope === 'company'"
+                         class="pc-panel pc-company-section">
+
+                    <h2>Company Breakdown</h2>
+
+                    <p t-if="!state.view.company_rows.length"
+                       class="pc-muted">
+
+                        No authorized company records.
+
+                    </p>
+
+                    <div t-else=""
+                         class="pc-table-scroll">
+
+                        <table class="table pc-table">
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>Company</th>
+
+                                    <th t-if="state.view.scope === 'platform'">
+                                        Projects
+                                    </th>
+
+                                    <th t-if="state.view.scope === 'platform'">
+                                        Tasks
+                                    </th>
+
+                                    <th t-if="state.view.scope === 'company'">
+                                        Registrations
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                <t t-foreach="state.view.company_rows"
+                                   t-as="row"
+                                   t-key="row.company_id">
+
+                                    <tr t-att-data-company-id="row.company_id">
+
+                                        <td>
+
+                                            <t t-esc="row.company_name || 'Restricted company name'"/>
+
+                                        </td>
+
+                                        <t t-if="state.view.scope === 'platform'">
+
+                                            <td>
+
+                                                <button type="button"
+                                                        class="btn btn-link p-0"
+                                                        data-metric="projects"
+                                                        t-on-click="() => this.openMetric('projects', {company_id: row.company_id})">
+
+                                                    <t t-esc="row.project_count"/>
+
+                                                </button>
+
+                                            </td>
+
+                                            <td>
+
+                                                <button type="button"
+                                                        class="btn btn-link p-0"
+                                                        data-metric="tasks"
+                                                        t-on-click="() => this.openMetric('tasks', {company_id: row.company_id})">
+
+                                                    <t t-esc="row.task_count"/>
+
+                                                </button>
+
+                                            </td>
+
+                                        </t>
+
+                                        <td t-else="">
+
+                                            <button type="button"
+                                                    class="btn btn-link p-0"
+                                                    data-metric="registrations"
+                                                    t-on-click="() => this.openMetric('registrations', {company_id: row.company_id})">
+
+                                                <t t-esc="row.registration_count"/>
+
+                                            </button>
+
+                                        </td>
+
+                                    </tr>
+
+                                </t>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+                <!-- Manager and personal project rows -->
+
+                <section t-if="state.view.scope === 'managed' || state.view.scope === 'personal'"
+                         class="pc-panel pc-project-section">
+
+                    <h2>Projects</h2>
+
+                    <p t-if="!state.view.project_rows.length"
+                       class="pc-muted"
+                       data-empty="projects">
+
+                        No authorized projects.
+
+                    </p>
+
+                    <div t-else=""
+                         class="pc-project-grid">
+
+                        <t t-foreach="state.view.project_rows"
+                           t-as="project"
+                           t-key="project.workspace_id">
+
+                            <article class="pc-project-card"
+                                     t-att-data-workspace-id="project.workspace_id">
+
+                                <div class="pc-project-heading">
+
+                                    <h3>
+
+                                        <t t-esc="project.project_name"/>
+
+                                    </h3>
+
+                                    <span class="badge text-bg-secondary">
+
+                                        <t t-esc="formatSelection(project.project_state)"/>
+
+                                    </span>
+
+                                </div>
+
+                                <div t-if="state.view.scope === 'managed'"
+                                     class="pc-progress-block">
+
+                                    <div class="pc-chart-label">
+
+                                        <span>Progress</span>
+
+                                        <strong>
+
+                                            <t t-esc="progressLabel(project.progress)"/>
+
+                                        </strong>
+
+                                    </div>
+
+                                    <div class="pc-bar-track">
+
+                                        <div class="pc-bar-fill pc-progress-fill"
+                                             t-att-style="'width:' + project.progress + '%'"/>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="pc-project-metrics">
+
+                                    <button type="button"
+                                            class="pc-mini-metric"
+                                            data-metric="tasks"
+                                            t-on-click="() => this.openMetric('tasks', {workspace_id: project.workspace_id})">
+
+                                        <strong>
+
+                                            <t t-esc="project.task_count"/>
+
+                                        </strong>
+
+                                        <span>Tasks</span>
+
+                                    </button>
+
+                                    <button type="button"
+                                            class="pc-mini-metric"
+                                            data-metric="open_tasks"
+                                            t-on-click="() => this.openMetric('open_tasks', {workspace_id: project.workspace_id})">
+
+                                        <strong>
+
+                                            <t t-esc="project.open_task_count"/>
+
+                                        </strong>
+
+                                        <span>Open</span>
+
+                                    </button>
+
+                                    <button type="button"
+                                            class="pc-mini-metric"
+                                            data-metric="overdue_tasks"
+                                            t-on-click="() => this.openMetric('overdue_tasks', {workspace_id: project.workspace_id})">
+
+                                        <strong class="text-danger">
+
+                                            <t t-esc="project.overdue_task_count"/>
+
+                                        </strong>
+
+                                        <span>Overdue</span>
+
+                                    </button>
+
+                                </div>
+
+                                <button t-if="state.view.scope === 'managed'"
+                                        type="button"
+                                        class="btn btn-outline-primary btn-sm"
+                                        data-action="client-sharing"
+                                        t-on-click="() => this.openPublication(project)">
+
+                                    Client Sharing
+
+                                </button>
+
+                            </article>
+
+                        </t>
+
+                    </div>
+
+                </section>
+
+                <!-- Manager workload -->
+
+                <section t-if="state.view.scope === 'managed'"
+                         class="pc-panel pc-workload-section">
+
+                    <h2>Team Workload</h2>
+
+                    <p class="pc-muted">
+
+                        Unassigned open tasks:
+
+                        <strong>
+
+                            <t t-esc="state.view.team_workload.unassigned_open_task_count"/>
+
+                        </strong>
+
+                    </p>
+
+                    <div class="pc-table-scroll">
+
+                        <table class="table pc-table">
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>Project</th>
+                                    <th>Team Member</th>
+                                    <th>Open Assignments</th>
+                                    <th>Overdue</th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                <t t-foreach="state.view.team_workload.members"
+                                   t-as="member"
+                                   t-key="member.workspace_id + '-' + member.user_id">
+
+                                    <tr>
+
+                                        <td>
+
+                                            <t t-esc="projectName(member.workspace_id)"/>
+
+                                        </td>
+
+                                        <td>
+
+                                            <t t-esc="member.user_name || 'Restricted user name'"/>
+
+                                        </td>
+
+                                        <td>
+
+                                            <t t-esc="member.open_task_count"/>
+
+                                        </td>
+
+                                        <td class="text-danger">
+
+                                            <t t-esc="member.overdue_task_count"/>
+
+                                        </td>
+
+                                    </tr>
+
+                                </t>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+                <!-- Upcoming deadlines -->
+
+                <section t-if="state.view.scope === 'managed' || state.view.scope === 'personal'"
+                         class="pc-panel pc-deadline-section">
+
+                    <div class="pc-panel-header">
+
+                        <h2>Upcoming Deadlines</h2>
+
+                        <button type="button"
+                                class="btn btn-outline-secondary btn-sm"
+                                t-on-click="() => this.openMetric('upcoming_tasks')">
+
+                            View All
+
+                        </button>
+
+                    </div>
+
+                    <p t-if="!state.view.upcoming_deadlines.length"
+                       class="pc-muted">
+
+                        No upcoming deadlines within seven days.
+
+                    </p>
+
+                    <div t-else=""
+                         class="pc-table-scroll">
+
+                        <table class="table pc-table">
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>Task</th>
+                                    <th>Project</th>
+                                    <th>Priority</th>
+                                    <th>Deadline (UTC)</th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                <t t-foreach="state.view.upcoming_deadlines"
+                                   t-as="task"
+                                   t-key="task.task_id">
+
+                                    <tr>
+
+                                        <td>
+
+                                            <t t-esc="task.task_name"/>
+
+                                        </td>
+
+                                        <td>
+
+                                            <t t-esc="projectName(task.workspace_id)"/>
+
+                                        </td>
+
+                                        <td>
+
+                                            <t t-esc="formatSelection(task.priority)"/>
+
+                                        </td>
+
+                                        <td>
+
+                                            <t t-esc="task.deadline"/>
+
+                                        </td>
+
+                                    </tr>
+
+                                </t>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+                <!-- Read-only client publications -->
+
+                <section t-if="state.view.scope === 'client'"
+                         class="pc-panel pc-client-section">
+
+                    <h2>Shared Project Progress</h2>
+
+                    <p t-if="!state.view.client_projects.length"
+                       class="pc-muted"
+                       data-empty="client">
+
+                        No project progress has been
+                        published for you.
+
+                    </p>
+
+                    <div t-else=""
+                         class="pc-project-grid">
+
+                        <t t-foreach="state.view.client_projects"
+                           t-as="project"
+                           t-key="project_index">
+
+                            <article class="pc-project-card pc-client-card"
+                                     t-att-data-progress="project.progress">
+
+                                <h3>
+
+                                    <t t-esc="project.project_name"/>
+
+                                </h3>
+
+                                <div class="pc-chart-label">
+
+                                    <span>Published progress</span>
+
+                                    <strong>
+
+                                        <t t-esc="progressLabel(project.progress)"/>
+
+                                    </strong>
+
+                                </div>
+
+                                <div class="pc-bar-track">
+
+                                    <div class="pc-bar-fill pc-progress-fill"
+                                         t-att-style="'width:' + project.progress + '%'"/>
+
+                                </div>
+
+                                <p class="pc-muted mt-3">
+
+                                    Last published:
+
+                                    <t t-esc="project.published_at"/>
+
+                                    UTC
+
+                                </p>
+
+                            </article>
+
+                        </t>
+
+                    </div>
+
+                </section>
+
+                <footer class="pc-dashboard-footer">
+
+                    Updated:
+
+                    <t t-esc="state.view.generated_at"/>
+
+                    UTC
+
+                </footer>
+
+            </t>
+
+        </div>
+
+    </t>
+
+</templates>
