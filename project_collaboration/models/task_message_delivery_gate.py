@@ -8,7 +8,6 @@ TASK_MODEL = "project.task.item"
 def _deny_task_delivery(env, message_id):
 
     if not message_id:
-
         return
 
     message = env[
@@ -17,12 +16,37 @@ def _deny_task_delivery(env, message_id):
         message_id,
     ).exists()
 
-    if message and message.model == TASK_MODEL:
+    if not message:
+        return
+
+    protected = bool(
+        message.pc_workspace_id
+        or message.model == TASK_MODEL
+    )
+
+    # Protect legacy channel messages even if
+    # their ownership marker is missing.
+    if (
+        not protected
+        and message.model == "discuss.channel"
+        and message.res_id
+    ):
+
+        channel = env[
+            "discuss.channel"
+        ].sudo().browse(
+            message.res_id
+        ).exists()
+
+        protected = bool(channel.workspace_id)
+
+    if protected:
 
         raise AccessError(
             env._(
-                "Task message delivery is "
-                "not enabled for this operation."
+                "Native delivery of protected project "
+                "messages is not permitted through "
+                "this operation."
             )
         )
 
