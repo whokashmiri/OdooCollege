@@ -365,49 +365,45 @@ class ProjectWorkspace(models.Model):
         "member_ids.role",
         "member_ids.user_id",
     )
-    @api.depends_context("uid", "company")
+    @api.depends(
+        "state",
+        "active",
+        "company_id",
+        "company_id.collaboration_enabled",
+        "member_ids.state",
+        "member_ids.role",
+        "member_ids.user_id",
+    )
+    @api.depends_context(
+        "uid",
+        "company",
+    )
     def _compute_project_permissions(self):
+
         for workspace in self:
+
             workspace.can_manage_project = False
             workspace.can_edit_project = False
 
             try:
+
                 workspace._check_project_manager_authority()
 
             except AccessError:
+
                 continue
 
             workspace.can_manage_project = True
 
             try:
+
                 workspace._check_workspace_editable()
 
             except (AccessError, ValidationError):
+
                 continue
 
             workspace.can_edit_project = True
-
-
-    @api.depends_context("uid","company")
-    def _compute_project_permissions(self):
-        for workspace in self:
-            workspace.can_manage_project = False
-            workspace.can_edit_project = False
-
-            try:
-                workspace._check_project_manager_authority()
-            except AccessError:
-                continue
-
-            workspace.can_manage_project = True
-
-            try:
-                workspace._check_workspace_editable()
-            except(AccessError , ValidationError):
-                continue
-
-            workspace.can_edit_project = True
-
 
 
     def _check_project_manager_authority(self):
