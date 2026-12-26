@@ -30,3 +30,4 @@ from . import project_dashboard_participation
 from . import project_client_progress_snapshot
 from . import project_dashboard_client
 from . import project_dashboard_ui
+from . import release_discussion_security

@@ -37,3 +37,6 @@ from . import test_dashboard_administration
 from . import test_dashboard_participation
 from . import test_dashboard_browser
 from . import test_dashboard_performance
+from . import test_release_security
+from . import test_release_rpc
+from . import test_security_hardening
