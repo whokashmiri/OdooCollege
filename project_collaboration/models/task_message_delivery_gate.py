@@ -50,7 +50,6 @@ def _deny_task_delivery(env, message_id):
             )
         )
 
-
 def _check_delivery_create(records, vals_list):
 
     defaults = records.default_get([
