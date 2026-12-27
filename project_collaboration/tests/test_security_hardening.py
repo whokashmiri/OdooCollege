@@ -704,6 +704,57 @@ class TestSecurityHardening(
         
     def test_09_discussion_export_denied(self):
 
+        export_group = self.env.ref(
+            "base.group_allow_export"
+        )
+
+        for user in (
+            self.outsider,
+            self.foreign_user,
+        ):
+
+            # Grant native export capability only
+            # to the temporary automated test user.
+            user.sudo().write({
+                "group_ids": [
+                    Command.link(export_group.id),
+                ],
+            })
+
+            self.assertTrue(
+                user.has_group(
+                    "base.group_allow_export"
+                )
+            )
+
+            channel = self._as_user(
+                self.channel_a,
+                user,
+            )
+
+            message = self._as_user(
+                self.discussion_message,
+                user,
+            )
+
+            with self.subTest(
+                user=user.login,
+            ):
+
+                self._reject(
+                    lambda: channel.export_data([
+                        "name",
+                    ]),
+                    AccessError,
+                )
+
+                self._reject(
+                    lambda: message.export_data([
+                        "body",
+                    ]),
+                    AccessError,
+                )
+
         for user in (
             self.outsider,
             self.foreign_user,
