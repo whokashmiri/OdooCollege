@@ -1,5 +1,6 @@
 {
     "name": "Project Collaboration",
+    "author": "WhoKashmiri@ConfigLLC",
     "version": "19.0.1.8.0",
     "summary": (
         "Secure multi-company project management "
@@ -63,7 +64,6 @@
         "views/project_menus.xml",
         
         "views/project_notification_views.xml",
-        "views/project_menus.xml",
 
         "views/project_dashboard_views.xml",
     ],
